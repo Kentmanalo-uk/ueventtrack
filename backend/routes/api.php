@@ -13,16 +13,18 @@ use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
-// Public auth routes
+// Public auth routes (no CSRF required)
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/mobile/login', [AuthController::class, 'mobileLogin']);
 Route::post('/register-student', [AuthController::class, 'registerStudent']);
 Route::get('/announcements/public', [AnnouncementController::class, 'public']);
 
-// Google OAuth routes
+// Google OAuth routes (no CSRF required for callbacks)
 Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'getGoogleAuthUrl']);
 Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback']);
-Route::post('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']);
+Route::post('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']); // Web - creates officers
+Route::post('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']); // Web - creates officers
+Route::post('/auth/google/mobile', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileAppGoogleSignIn']); // Mobile App - creates students
 
 // Officer registration (public)
 Route::post('/officer/register', [\App\Http\Controllers\OfficerRegistrationController::class, 'register']);
@@ -137,6 +139,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student-attendance', [AuthController::class, 'studentAttendance']);
     Route::get('/student-events', [AuthController::class, 'studentEvents']);
     Route::get('/student-profile', [AuthController::class, 'studentProfile']);
+    Route::put('/student-profile', [AuthController::class, 'updateStudentProfile']);
     Route::put('/student-password', [AuthController::class, 'updateStudentPassword']);
     Route::post('/student-profile-image', [AuthController::class, 'uploadProfileImage']);
     Route::post('/student/enroll-face', [StudentController::class, 'enrollFace']);

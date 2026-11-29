@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, Modal, TextInput, KeyboardAvoidingView, Platform, Alert, Image, Switch } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, Modal, TextInput, KeyboardAvoidingView, Platform, Alert, Image, Switch, Animated } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons, MaterialIcons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
 import { createStyles } from './styles';
@@ -455,8 +456,8 @@ function AttendanceTab({ dashboardData, formatDate, formatTime, styles }) {
   );
 }
 
-// Settings Tab Component
-function SettingsTab({ user, dashboardData, token, onFaceEnrolled, styles }) {
+// Face Verification Tab Component
+function FaceVerificationTab({ user, dashboardData, token, onFaceEnrolled, styles }) {
   const { isDark, toggleTheme } = useTheme();
   const student = dashboardData?.student;
   const [showFaceEnrollment, setShowFaceEnrollment] = useState(false);
@@ -466,39 +467,6 @@ function SettingsTab({ user, dashboardData, token, onFaceEnrolled, styles }) {
   return (
     <>
       <View style={styles.settingsContent}>
-        {/* Profile Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Ionicons name="person" size={20} color="#10b981" />
-            <Text style={styles.sectionTitle}>Profile Information</Text>
-          </View>
-          
-          <View style={styles.profileInfoCard}>
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.profileInfoLabel}>Name</Text>
-              <Text style={styles.profileInfoValue}>
-                {student?.first_name} {student?.last_name}
-              </Text>
-            </View>
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.profileInfoLabel}>Student ID</Text>
-              <Text style={styles.profileInfoValue}>{student?.student_id}</Text>
-            </View>
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.profileInfoLabel}>Email</Text>
-              <Text style={styles.profileInfoValue}>{student?.email || user?.email}</Text>
-            </View>
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.profileInfoLabel}>Course</Text>
-              <Text style={styles.profileInfoValue}>{student?.course}</Text>
-            </View>
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.profileInfoLabel}>Year Level</Text>
-              <Text style={styles.profileInfoValue}>Year {student?.year_level}</Text>
-            </View>
-          </View>
-        </View>
-
         {/* Face Recognition Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
@@ -616,6 +584,7 @@ function SettingsTab({ user, dashboardData, token, onFaceEnrolled, styles }) {
           onSuccess={onFaceEnrolled}
         />
       </Modal>
+
     </>
   );
 }
@@ -639,6 +608,30 @@ export default function App() {
   const [showEventDetails, setShowEventDetails] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   
+  // Profile management state
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showImagePicker, setShowImagePicker] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
+  
+  // Animation for dropdown
+  const dropdownAnimation = useRef(new Animated.Value(0)).current;
+  
+  // Profile edit form state
+  const [profileForm, setProfileForm] = useState({
+    name: '',
+    email: '',
+  });
+  
+  // Password form state
+  const [passwordForm, setPasswordForm] = useState({
+    current_password: '',
+    password: '',
+    password_confirmation: '',
+  });
+  
   // Landing page login state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -647,18 +640,27 @@ export default function App() {
   // Google OAuth configuration
   const discovery = AuthSession.useAutoDiscovery('https://accounts.google.com');
   const redirectUri = AuthSession.makeRedirectUri({
-    scheme: 'com.emnl2004.USG_app',
-    path: 'redirect'
+    useProxy: true, // Use Expo's auth proxy for compatibility
   });
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
-      clientId: '698527452653-b6vnphcdkl4vaj0sftfk6uivlrj1vqd4.apps.googleusercontent.com',
+      clientId: '1030695005918-aaav99eu0h5mtmo6vpna0gbrtlf42m95.apps.googleusercontent.com', // Web Client ID
+      androidClientId: '1030695005918-mmtgvscrvaa61tvihoblntclt2tu5aud.apps.googleusercontent.com', // Android Client ID
       scopes: ['openid', 'profile', 'email'],
       redirectUri,
     },
     discovery
   );
+
+  // Animate dropdown menu
+  useEffect(() => {
+    Animated.timing(dropdownAnimation, {
+      toValue: showProfileMenu ? 1 : 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  }, [showProfileMenu]);
 
   // Handle Google Sign-In response
   useEffect(() => {
@@ -679,8 +681,7 @@ export default function App() {
       const userInfo = await userInfoResponse.json();
 
       // Send to backend for authentication
-      const response = await axios.post(`${API_URL}/auth/google`, {
-        idToken,
+      const response = await axios.post(`${API_URL}/auth/google/mobile`, {
         email: userInfo.email,
         name: userInfo.name,
         googleId: userInfo.sub,
@@ -875,6 +876,183 @@ export default function App() {
       ],
       { cancelable: true }
     );
+  };
+
+  // Profile Management Functions
+  const handleUpdateProfile = async () => {
+    if (!profileForm.name || !profileForm.email) {
+      setMessage({ type: 'error', text: 'Name and email are required.' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setMessage({ type: '', text: '' });
+
+    try {
+      const response = await fetch(`${API_URL}/student-profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(profileForm),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage({ type: 'success', text: 'Profile updated successfully!' });
+        setUser(data.user);
+        await fetchDashboard();
+        setTimeout(() => {
+          setShowEditProfile(false);
+          setShowProfileMenu(false);
+          setMessage({ type: '', text: '' });
+        }, 1500);
+      } else {
+        setMessage({ type: 'error', text: data.message || 'Failed to update profile.' });
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!passwordForm.current_password || !passwordForm.password || !passwordForm.password_confirmation) {
+      setMessage({ type: 'error', text: 'All fields are required.' });
+      return;
+    }
+
+    if (passwordForm.password !== passwordForm.password_confirmation) {
+      setMessage({ type: 'error', text: 'New passwords do not match.' });
+      return;
+    }
+
+    if (passwordForm.password.length < 6) {
+      setMessage({ type: 'error', text: 'Password must be at least 6 characters.' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setMessage({ type: '', text: '' });
+
+    try {
+      const response = await fetch(`${API_URL}/student-password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(passwordForm),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage({ type: 'success', text: 'Password changed successfully!' });
+        setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
+        setTimeout(() => {
+          setShowChangePassword(false);
+          setShowProfileMenu(false);
+          setMessage({ type: '', text: '' });
+        }, 1500);
+      } else {
+        setMessage({ type: 'error', text: data.message || 'Failed to change password.' });
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUploadImage = async (uri) => {
+    setIsSubmitting(true);
+    setMessage({ type: '', text: '' });
+
+    try {
+      console.log('Uploading image from URI:', uri);
+      
+      const formData = new FormData();
+      formData.append('profile_image', {
+        uri,
+        type: 'image/jpeg',
+        name: 'profile.jpg',
+      });
+
+      console.log('Sending to:', `${API_URL}/student-profile-image`);
+      
+      const response = await fetch(`${API_URL}/student-profile-image`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          // Don't set Content-Type - let fetch set it with boundary
+        },
+        body: formData,
+      });
+
+      console.log('Response status:', response.status);
+      const data = await response.json();
+      console.log('Response data:', data);
+
+      if (response.ok) {
+        setMessage({ type: 'success', text: 'Profile picture updated!' });
+        await fetchDashboard();
+        setTimeout(() => {
+          setShowImagePicker(false);
+          setShowProfileMenu(false);
+          setMessage({ type: '', text: '' });
+        }, 1500);
+      } else {
+        setMessage({ type: 'error', text: data.message || 'Failed to upload image.' });
+      }
+    } catch (error) {
+      console.log('Upload error:', error);
+      setMessage({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (status !== 'granted') {
+      setMessage({ type: 'error', text: 'Permission to access photos is required!' });
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      handleUploadImage(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    
+    if (status !== 'granted') {
+      setMessage({ type: 'error', text: 'Permission to access camera is required!' });
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      handleUploadImage(result.assets[0].uri);
+    }
   };
 
   const handleQuickLogin = async () => {
@@ -1079,7 +1257,12 @@ export default function App() {
       .slice(0, 5);
 
     return (
-      <View style={styles.container}>
+      <LinearGradient
+        colors={['#D7F5DC', '#E8F5E9', '#F0FDF4']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.container}
+      >
         <StatusBar 
           style={isDark ? "light" : "dark"} 
           backgroundColor="transparent"
@@ -1087,27 +1270,133 @@ export default function App() {
         />
         
         {/* Dashboard Header */}
-        <View style={styles.dashboardHeader}>
+        <LinearGradient
+          colors={['#10b981', '#34d399', '#6ee7b7']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.dashboardHeader}
+        >
           <View style={styles.headerRow}>
             <View style={styles.profileSection}>
-              <View style={styles.profileInitials}>
-                <Text style={styles.profileInitialsText}>
-                  {student?.first_name?.charAt(0) || 'U'}{student?.last_name?.charAt(0) || 'S'}
-                </Text>
-              </View>
+              <TouchableOpacity onPress={() => setShowProfileMenu(!showProfileMenu)}>
+                {student?.profile_image ? (
+                  <Image 
+                    source={{ uri: `${API_URL.replace('/api', '')}/storage/${student.profile_image}` }}
+                    style={styles.profileInitials}
+                  />
+                ) : (
+                  <View style={styles.profileInitials}>
+                    <Text style={styles.profileInitialsText}>
+                      {student?.first_name?.charAt(0) || user?.name?.charAt(0) || 'U'}{student?.last_name?.charAt(0) || user?.name?.split(' ')[1]?.charAt(0) || 'S'}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
               <View style={styles.headerTextContainer}>
-                <Text style={styles.dashboardGreeting}>{greeting}, {student?.first_name || 'Student'}!</Text>
-                <Text style={styles.dashboardDate}>{today}</Text>
+                <Text style={[styles.dashboardGreeting, { color: '#ffffff' }]}>{greeting}, {student?.first_name || user?.name?.split(' ')[0] || 'Student'}!</Text>
+                <Text style={[styles.dashboardDate, { color: '#f0fdf4' }]}>{today}</Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-              <View style={styles.buttonRow}>
-                <Ionicons name="log-out-outline" size={16} color="#dc2626" />
-                <Text style={styles.logoutText}>Logout</Text>
-              </View>
+            <TouchableOpacity 
+              style={styles.profileMenuButton}
+              onPress={() => setShowProfileMenu(!showProfileMenu)}
+            >
+              <Ionicons name="ellipsis-vertical" size={24} color="#ffffff" />
             </TouchableOpacity>
           </View>
-        </View>
+        </LinearGradient>
+
+        {/* Profile Dropdown Menu - Closes when tapping outside */}
+        {showProfileMenu && (
+          <>
+            <TouchableOpacity 
+              style={styles.dropdownBackdrop}
+              activeOpacity={1}
+              onPress={() => setShowProfileMenu(false)}
+            />
+            <Animated.View 
+              style={[
+                styles.profileDropdown,
+                {
+                  opacity: dropdownAnimation,
+                  transform: [{
+                    scale: dropdownAnimation.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.95, 1],
+                    }),
+                  }, {
+                    translateY: dropdownAnimation.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-10, 0],
+                    }),
+                  }],
+                },
+              ]}
+            >
+              <TouchableOpacity 
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setProfileForm({ name: user?.name || '', email: user?.email || '' });
+                  setShowEditProfile(true);
+                  setShowProfileMenu(false);
+                }}
+              >
+                <Ionicons name="create-outline" size={20} color="#10b981" />
+                <Text style={styles.dropdownItemText}>Edit Profile</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
+                  setShowChangePassword(true);
+                  setShowProfileMenu(false);
+                }}
+              >
+                <Ionicons name="lock-closed-outline" size={20} color="#10b981" />
+                <Text style={styles.dropdownItemText}>Change Password</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setShowImagePicker(true);
+                  setShowProfileMenu(false);
+                }}
+              >
+                <Ionicons name="camera-outline" size={20} color="#10b981" />
+                <Text style={styles.dropdownItemText}>Upload Profile Picture</Text>
+              </TouchableOpacity>
+
+              <View style={styles.dropdownDivider} />
+
+              <TouchableOpacity 
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setShowProfileMenu(false);
+                  // Navigate to a settings modal or just close (settings moved to dropdown)
+                  Alert.alert('Settings', 'Dark Mode and other preferences can be accessed from the Face Scan tab.');
+                }}
+              >
+                <Ionicons name="color-palette-outline" size={20} color="#10b981" />
+                <Text style={styles.dropdownItemText}>Appearance</Text>
+              </TouchableOpacity>
+
+              <View style={styles.dropdownDivider} />
+
+              <TouchableOpacity 
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setShowProfileMenu(false);
+                  handleLogout();
+                }}
+              >
+                <Ionicons name="log-out-outline" size={20} color="#dc2626" />
+                <Text style={[styles.dropdownItemText, { color: '#dc2626' }]}>Logout</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </>
+        )}
 
         {/* Tab Content */}
         <ScrollView 
@@ -1119,7 +1408,7 @@ export default function App() {
           {activeTab === 'dashboard' && <DashboardTab dashboardData={dashboardData} greeting={greeting} attendanceRate={attendanceRate} streak={streak} nextEvent={nextEvent} recentCheckins={recentCheckins} formatDate={formatDate} formatTime={formatTime} styles={styles} />}
           {activeTab === 'events' && <EventsTab dashboardData={dashboardData} formatDate={formatDate} formatTime={formatTime} onEventPress={handleEventPress} styles={styles} />}
           {activeTab === 'attendance' && <AttendanceTab dashboardData={dashboardData} formatDate={formatDate} formatTime={formatTime} styles={styles} />}
-          {activeTab === 'settings' && <SettingsTab user={user} dashboardData={dashboardData} token={token} onFaceEnrolled={fetchDashboard} styles={styles} />}
+          {activeTab === 'face' && <FaceVerificationTab user={user} dashboardData={dashboardData} token={token} onFaceEnrolled={fetchDashboard} styles={styles} />}
         </ScrollView>
 
         {/* Bottom Tab Navigation */}
@@ -1163,11 +1452,11 @@ export default function App() {
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={[styles.tab, activeTab === 'settings' && styles.tabActive]}
-            onPress={() => setActiveTab('settings')}
+            style={[styles.tab, activeTab === 'face' && styles.tabActive]}
+            onPress={() => setActiveTab('face')}
           >
-            <Ionicons name={activeTab === 'settings' ? 'settings' : 'settings-outline'} size={24} color={activeTab === 'settings' ? '#10b981' : '#6b7280'} />
-            <Text style={[styles.tabText, activeTab === 'settings' && styles.tabTextActive]}>Settings</Text>
+            <Ionicons name={activeTab === 'face' ? 'scan' : 'scan-outline'} size={24} color={activeTab === 'face' ? '#10b981' : '#6b7280'} />
+            <Text style={[styles.tabText, activeTab === 'face' && styles.tabTextActive]}>Face Scan</Text>
           </TouchableOpacity>
         </View>
 
@@ -1190,22 +1479,258 @@ export default function App() {
           onScan={handleBarcodeScan}
           token={token}
         />
-      </View>
+
+        {/* Edit Profile Modal */}
+        <Modal
+          visible={showEditProfile}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setShowEditProfile(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Edit Profile</Text>
+                <TouchableOpacity onPress={() => setShowEditProfile(false)}>
+                  <Ionicons name="close" size={24} color="#6b7280" />
+                </TouchableOpacity>
+              </View>
+
+              {message.text ? (
+                <View style={[styles.messageBox, message.type === 'success' ? styles.messageSuccess : styles.messageError]}>
+                  <Ionicons 
+                    name={message.type === 'success' ? 'checkmark-circle' : 'alert-circle'} 
+                    size={20} 
+                    color="#fff" 
+                  />
+                  <Text style={styles.messageText}>{message.text}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.formGroup}>
+                <Text style={styles.formLabel}>Name</Text>
+                <TextInput
+                  style={styles.formInput}
+                  value={profileForm.name}
+                  onChangeText={(text) => setProfileForm({ ...profileForm, name: text })}
+                  placeholder="Enter your name"
+                  placeholderTextColor="#9ca3af"
+                />
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={styles.formLabel}>Email</Text>
+                <TextInput
+                  style={styles.formInput}
+                  value={profileForm.email}
+                  onChangeText={(text) => setProfileForm({ ...profileForm, email: text })}
+                  placeholder="Enter your email"
+                  placeholderTextColor="#9ca3af"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity 
+                  style={styles.modalButtonSecondary}
+                  onPress={() => setShowEditProfile(false)}
+                  disabled={isSubmitting}
+                >
+                  <Text style={styles.modalButtonSecondaryText}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                  style={[styles.modalButtonPrimary, isSubmitting && styles.modalButtonDisabled]}
+                  onPress={handleUpdateProfile}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={styles.modalButtonPrimaryText}>Save Changes</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Change Password Modal */}
+        <Modal
+          visible={showChangePassword}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setShowChangePassword(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Change Password</Text>
+                <TouchableOpacity onPress={() => setShowChangePassword(false)}>
+                  <Ionicons name="close" size={24} color="#6b7280" />
+                </TouchableOpacity>
+              </View>
+
+              {message.text ? (
+                <View style={[styles.messageBox, message.type === 'success' ? styles.messageSuccess : styles.messageError]}>
+                  <Ionicons 
+                    name={message.type === 'success' ? 'checkmark-circle' : 'alert-circle'} 
+                    size={20} 
+                    color="#fff" 
+                  />
+                  <Text style={styles.messageText}>{message.text}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.formGroup}>
+                <Text style={styles.formLabel}>Current Password</Text>
+                <TextInput
+                  style={styles.formInput}
+                  value={passwordForm.current_password}
+                  onChangeText={(text) => setPasswordForm({ ...passwordForm, current_password: text })}
+                  placeholder="Enter current password"
+                  placeholderTextColor="#9ca3af"
+                  secureTextEntry
+                />
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={styles.formLabel}>New Password</Text>
+                <TextInput
+                  style={styles.formInput}
+                  value={passwordForm.password}
+                  onChangeText={(text) => setPasswordForm({ ...passwordForm, password: text })}
+                  placeholder="Enter new password"
+                  placeholderTextColor="#9ca3af"
+                  secureTextEntry
+                />
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={styles.formLabel}>Confirm New Password</Text>
+                <TextInput
+                  style={styles.formInput}
+                  value={passwordForm.password_confirmation}
+                  onChangeText={(text) => setPasswordForm({ ...passwordForm, password_confirmation: text })}
+                  placeholder="Confirm new password"
+                  placeholderTextColor="#9ca3af"
+                  secureTextEntry
+                />
+              </View>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity 
+                  style={styles.modalButtonSecondary}
+                  onPress={() => setShowChangePassword(false)}
+                  disabled={isSubmitting}
+                >
+                  <Text style={styles.modalButtonSecondaryText}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                  style={[styles.modalButtonPrimary, isSubmitting && styles.modalButtonDisabled]}
+                  onPress={handleChangePassword}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={styles.modalButtonPrimaryText}>Change Password</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Image Picker Modal */}
+        <Modal
+          visible={showImagePicker}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setShowImagePicker(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.imagePickerModal}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Upload Profile Picture</Text>
+                <TouchableOpacity onPress={() => setShowImagePicker(false)}>
+                  <Ionicons name="close" size={24} color="#6b7280" />
+                </TouchableOpacity>
+              </View>
+
+              {message.text ? (
+                <View style={[styles.messageBox, message.type === 'success' ? styles.messageSuccess : styles.messageError]}>
+                  <Ionicons 
+                    name={message.type === 'success' ? 'checkmark-circle' : 'alert-circle'} 
+                    size={20} 
+                    color="#fff" 
+                  />
+                  <Text style={styles.messageText}>{message.text}</Text>
+                </View>
+              ) : null}
+
+              {isSubmitting ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="large" color="#10b981" />
+                  <Text style={styles.loadingText}>Uploading...</Text>
+                </View>
+              ) : (
+                <View style={styles.imagePickerOptions}>
+                  <TouchableOpacity 
+                    style={styles.imagePickerOption}
+                    onPress={takePhoto}
+                  >
+                    <View style={styles.imagePickerIconBox}>
+                      <Ionicons name="camera" size={32} color="#10b981" />
+                    </View>
+                    <Text style={styles.imagePickerOptionText}>Take Photo</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.imagePickerOption}
+                    onPress={pickImage}
+                  >
+                    <View style={styles.imagePickerIconBox}>
+                      <Ionicons name="images" size={32} color="#10b981" />
+                    </View>
+                    <Text style={styles.imagePickerOptionText}>Choose from Library</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              <TouchableOpacity 
+                style={styles.modalButtonSecondary}
+                onPress={() => setShowImagePicker(false)}
+                disabled={isSubmitting}
+              >
+                <Text style={styles.modalButtonSecondaryText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </LinearGradient>
     );
   }
 
   // Home screen (not logged in)
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <LinearGradient
+        colors={['#D7F5DC', '#E8F5E9', '#F0FDF4']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}
+      >
         <StatusBar 
           style={isDark ? "light" : "dark"} 
           backgroundColor="transparent"
           translucent={false}
         />
         <ActivityIndicator size="large" color="#10b981" />
-        <Text style={{ marginTop: 12, color: '#6b7280' }}>Loading...</Text>
-      </View>
+        <Text style={{ marginTop: 12, color: '#10b981', fontWeight: '600' }}>Loading...</Text>
+      </LinearGradient>
     );
   }
 

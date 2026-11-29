@@ -131,7 +131,6 @@ class GoogleAuthController extends Controller
     {
         try {
             $request->validate([
-                'idToken' => 'required|string',
                 'email' => 'required|email',
                 'name' => 'required|string',
                 'googleId' => 'required|string',
@@ -143,6 +142,7 @@ class GoogleAuthController extends Controller
             $googleId = $request->googleId;
             $email = $request->email;
             $name = $request->name;
+            $avatar = $request->avatar ?? null;
 
             // Check if user exists by Google ID
             $user = User::where('google_id', $googleId)->first();
@@ -155,6 +155,7 @@ class GoogleAuthController extends Controller
                     // Link existing account to Google
                     $user->update([
                         'google_id' => $googleId,
+                        'avatar' => $avatar,
                     ]);
 
                     AuditLog::record('updated', "Linked Google account: {$user->email}", 'User', $user->id, $user->id, $request->ip());
@@ -163,18 +164,19 @@ class GoogleAuthController extends Controller
                     // Check if email domain is allowed
                     $emailDomain = substr(strrchr($email, "@"), 1);
                     
-                    // For student accounts, require specific domain
+                    // For web login, create officer/admin accounts
                     if (in_array($emailDomain, ['mindoro.edu.ph', 'minsu.edu.ph', 'gmail.com'])) {
                         $user = User::create([
                             'name' => $name,
                             'email' => $email,
                             'google_id' => $googleId,
+                            'avatar' => $avatar,
                             'password' => Hash::make(Str::random(24)), // Random password for OAuth users
-                            'role' => 'student', // Default role
+                            'role' => 'officer', // Default role for web login
                             'email_verified_at' => now(), // Google OAuth emails are verified
                         ]);
 
-                        AuditLog::record('created', "New user registered via Google (Mobile): {$user->email}", 'User', $user->id, $user->id, $request->ip());
+                        AuditLog::record('created', "New officer registered via Google (Web): {$user->email}", 'User', $user->id, $user->id, $request->ip());
                     } else {
                         return response()->json([
                             'success' => false,
@@ -189,6 +191,14 @@ class GoogleAuthController extends Controller
                 return response()->json([
                     'success' => false,
                     'message' => 'This account has been archived.'
+                ], 403);
+            }
+
+            // Check if user has appropriate role for web access
+            if (!in_array($user->role, ['admin', 'officer'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. This login is for admins and officers only. Students should use the mobile app.'
                 ], 403);
             }
 
@@ -212,6 +222,89 @@ class GoogleAuthController extends Controller
 
         } catch (\Exception $e) {
             \Log::error('Mobile Google OAuth Error: ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to authenticate with Google. Please try again.'
+            ], 500);
+        }
+    }
+
+    /**
+     * Handle mobile app Google Sign-In (creates students for mobile)
+     */
+    public function handleMobileAppGoogleSignIn(Request $request)
+    {
+        try {
+            $request->validate([
+                'email' => 'required|email',
+                'name' => 'required|string',
+                'googleId' => 'required|string',
+            ]);
+
+            $googleId = $request->googleId;
+            $email = $request->email;
+            $name = $request->name;
+
+            // Check if user exists by Google ID
+            $user = User::where('google_id', $googleId)->first();
+
+            if (!$user) {
+                // Check if user exists by email
+                $user = User::where('email', $email)->first();
+
+                if ($user) {
+                    // Link existing account to Google
+                    $user->update(['google_id' => $googleId]);
+                    AuditLog::record('updated', "Linked Google account (Mobile App): {$user->email}", 'User', $user->id, $user->id, $request->ip());
+                } else {
+                    // Create new STUDENT user for mobile app
+                    $emailDomain = substr(strrchr($email, "@"), 1);
+                    
+                    if (in_array($emailDomain, ['mindoro.edu.ph', 'minsu.edu.ph', 'gmail.com'])) {
+                        $user = User::create([
+                            'name' => $name,
+                            'email' => $email,
+                            'google_id' => $googleId,
+                            'password' => Hash::make(Str::random(24)),
+                            'role' => 'student', // Students for mobile app
+                            'email_verified_at' => now(),
+                        ]);
+
+                        AuditLog::record('created', "New student registered via Google (Mobile App): {$user->email}", 'User', $user->id, $user->id, $request->ip());
+                    } else {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Only institutional email addresses are allowed.'
+                        ], 403);
+                    }
+                }
+            }
+
+            if ($user->archived) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This account has been archived.'
+                ], 403);
+            }
+
+            // Generate token
+            $token = $user->createToken('mobile-app-google-auth')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'token' => $token,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                ],
+                'message' => 'Successfully authenticated with Google'
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Mobile App Google OAuth Error: ' . $e->getMessage());
             
             return response()->json([
                 'success' => false,

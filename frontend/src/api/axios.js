@@ -19,6 +19,12 @@ const fetchCsrf = async () => {
 };
 
 api.interceptors.request.use(async (config) => {
+  // Add Bearer token if available
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers['Authorization'] = `Bearer ${token}`;
+  }
+
   if (['post', 'put', 'delete', 'patch'].includes(config.method)) {
     await fetchCsrf();
     const xsrfToken = document.cookie

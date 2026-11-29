@@ -43,27 +43,38 @@ export default function LoginModal({ open, onClose }) {
       const userInfo = await userInfoResponse.json();
 
       // Send to backend
-      const response = await axios.post(`${API_URL}/auth/google/callback`, {
-        email: userInfo.email,
-        name: userInfo.name,
-        googleId: userInfo.sub,
-        avatar: userInfo.picture,
+      const response = await fetch(`${API_URL}/auth/google/callback`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({
+          email: userInfo.email,
+          name: userInfo.name,
+          googleId: userInfo.sub,
+          avatar: userInfo.picture,
+        }),
       });
 
-      if (response.data.token) {
+      const data = await response.json();
+
+      if (data.token) {
         // Store token and user data
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        setToken(response.data.token);
-        setUser(response.data.user);
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        setToken(data.token);
+        setUser(data.user);
         
-        toast.success(`Welcome, ${response.data.user.name}!`);
+        toast.success(`Welcome, ${data.user.name}!`);
         onClose();
-        navigate(response.data.user.role === 'student' ? '/student-dashboard' : '/dashboard');
+        navigate(data.user.role === 'student' ? '/student-dashboard' : '/dashboard');
+      } else {
+        toast.error(data.message || 'Google Sign-In failed');
       }
     } catch (err) {
       console.error('Google Sign-In error:', err);
-      toast.error(err.response?.data?.message || 'Google Sign-In failed');
+      toast.error('Google Sign-In failed');
     } finally {
       setGoogleLoading(false);
     }

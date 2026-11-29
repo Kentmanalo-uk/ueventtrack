@@ -483,6 +483,25 @@ class AuthController extends Controller
         return response()->json($user);
     }
 
+    public function updateStudentProfile(Request $request): JsonResponse
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email,' . $request->user()->id,
+        ]);
+
+        $user = $request->user();
+        $user->update([
+            'name' => $request->name,
+            'email' => $request->email,
+        ]);
+
+        return response()->json([
+            'message' => 'Profile updated successfully.',
+            'user' => $user->load('studentRecord'),
+        ]);
+    }
+
     public function uploadProfileImage(Request $request): JsonResponse
     {
         $request->validate([
