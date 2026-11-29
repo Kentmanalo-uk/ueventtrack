@@ -194,11 +194,12 @@ class GoogleAuthController extends Controller
                 ], 403);
             }
 
-            // Check if user has appropriate role for web access
-            if (!in_array($user->role, ['admin', 'officer'])) {
+            // Block students from web login - they should use mobile app
+            // Allow admin and officer roles
+            if ($user->role === 'student') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Access denied. This login is for admins and officers only. Students should use the mobile app.'
+                    'message' => 'Student accounts should use the mobile app. Please download the UEvent mobile app to continue.'
                 ], 403);
             }
 
@@ -221,11 +222,13 @@ class GoogleAuthController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Mobile Google OAuth Error: ' . $e->getMessage());
+            \Log::error('Web Google OAuth Error: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
             
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to authenticate with Google. Please try again.'
+                'message' => 'Failed to authenticate with Google. Please try again.',
+                'error' => config('app.debug') ? $e->getMessage() : null
             ], 500);
         }
     }

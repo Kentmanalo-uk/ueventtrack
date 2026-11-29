@@ -1,140 +1,97 @@
-# Google OAuth Setup Guide
+# Google OAuth Setup Guide for UEvent Mobile App
 
-## Overview
-This app now uses Google Sign-In via Expo's AuthSession API. Follow these steps to configure Google Cloud Console.
+## Current Error: "400. That's an error. The server cannot process the request because it is malformed."
 
-## Prerequisites
-- Google Cloud Console account
-- Access to the project: U-EventTrack
+This error occurs because the redirect URI doesn't match what's configured in Google Cloud Console.
 
-## Steps to Configure
+## Step 1: Find Your Redirect URI
 
-### 1. Go to Google Cloud Console
-Visit: https://console.cloud.google.com/
+1. Open your Expo app and check the console logs
+2. Look for: `Google OAuth Redirect URI: com.emnl2004.USG_app:///`
+3. Copy this exact URI
 
-### 2. Select Your Project
-- Select or create project "U-EventTrack"
+## Step 2: Configure OAuth Client in Google Cloud Console
 
-### 3. Enable Google+ API
-- Go to "APIs & Services" > "Library"
-- Search for "Google+ API"
-- Click "Enable"
+### For Android Client:
 
-### 4. Create OAuth 2.0 Credentials
-- Go to "APIs & Services" > "Credentials"
-- Click "Create Credentials" > "OAuth client ID"
+1. Go to: https://console.cloud.google.com/apis/credentials?project=uevent-512603
+2. Find the Android OAuth client with ID: `1030695005918-mmtgvscrvaa61tvihoblntclt2tu5aud`
+3. If it doesn't exist, click **"+ CREATE CREDENTIALS"** > **"OAuth client ID"**
+4. Select **"Android"**
+5. Fill in:
+   - **Name**: UEvent Android App
+   - **Package name**: `com.emnl2004.USG_app`
+   - **SHA-1 certificate fingerprint**: `58:E8:52:FF:7C:9A:84:3F:08:3E:1D:97:1C:23:91:5C:6B:5D:7F:91`
+6. Click **"CREATE"**
+7. Copy the Client ID
 
-### 5. Configure OAuth Consent Screen (if not done)
-- User Type: External
-- App name: U-EventTrack
-- User support email: your-email@example.com
-- Developer contact: your-email@example.com
-- Add scopes:
-  - `.../auth/userinfo.email`
-  - `.../auth/userinfo.profile`
-  - `openid`
+### For Web Client (iOS/Expo Go):
 
-### 6. Create Web Application Client
-**Application type:** Web application
-**Name:** U-EventTrack Web Client
+1. In the same credentials page, click **"+ CREATE CREDENTIALS"** > **"OAuth client ID"**
+2. Select **"Web application"**
+3. Fill in:
+   - **Name**: UEvent Mobile Web
+   - **Authorized redirect URIs**: 
+     - `com.emnl2004.USG_app:///`
+     - `https://auth.expo.io/@emnl1215s-team/uevent`
+4. Click **"CREATE"**
+5. Copy the Client ID
 
-**Authorized redirect URIs:**
-```
-https://auth.expo.io
-```
+## Step 3: Update App.jsx
 
-**Note:** Google OAuth doesn't allow paths in redirect URIs for web applications. Expo handles the routing internally.
+Update lines 648-649 in `USG_app/App.jsx` with your actual Client IDs:
 
-After creating, you'll get:
-- **Client ID:** `698527452653-b6vnphcdkl4vaj0sftfk6uivlrj1vqd4.apps.googleusercontent.com`
-- **Client Secret:** (keep this secure)
-
-### 7. Create Android OAuth Client (Optional for native builds)
-**Application type:** Android
-**Name:** U-EventTrack Android
-**Package name:** `com.emnl2004.USG_app`
-**SHA-1 certificate fingerprint:** Get from your debug/release keystore
-
-### 8. Create iOS OAuth Client (Optional for native builds)
-**Application type:** iOS
-**Name:** U-EventTrack iOS
-**Bundle ID:** `com.emnl2004.USG_app`
-
-## Important URLs
-
-### Redirect URI for Expo Go / Development
-```
-https://auth.expo.io
+```javascript
+clientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com', // Web Client ID
+androidClientId: 'YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com', // Android Client ID
 ```
 
-### Redirect URI for Standalone Build
-```
-com.emnl2004.USG_app://redirect
-```
+## Step 4: Configure OAuth Consent Screen
 
-## Testing
+1. Go to: https://console.cloud.google.com/apis/credentials/consent?project=uevent-512603
+2. Add your test email addresses under **"Test users"**
+3. Make sure these scopes are included:
+   - `openid`
+   - `profile`
+   - `email`
 
-### In Development (Expo Go)
-1. Make sure the Web Client ID is in `App.jsx`
-2. Add redirect URI to Google Console
-3. Run `npm start` and test on physical device
+## Step 5: Wait and Test
 
-### Production Build
-1. Build the app with EAS Build
-2. Update redirect URIs in Google Console
-3. Test the Google Sign-In flow
-
-## Current Configuration
-
-**App Scheme:** `com.emnl2004.USG_app`
-**Web Client ID:** `698527452653-b6vnphcdkl4vaj0sftfk6uivlrj1vqd4.apps.googleusercontent.com`
+1. Wait 5-10 minutes for changes to propagate
+2. Close and restart your Expo app
+3. Try Google Sign-In again
 
 ## Troubleshooting
 
-### "Invalid OAuth client" error
-- Verify the Client ID matches in `App.jsx`
-- Check that redirect URI is added to Google Console
+### If you still get Error 400:
 
-### "Sign in cancelled" 
-- User cancelled the sign-in flow (expected behavior)
+1. Check the console log for the actual redirect URI being used
+2. Make sure it EXACTLY matches what's in Google Cloud Console
+3. The redirect URI format should be: `com.emnl2004.USG_app:///`
 
-### "OAuth2 error: invalid_grant"
-- Token expired, try again
+### If you get "Access blocked" or "invalid_client":
 
-### "Redirect URI mismatch"
-- Make sure the redirect URI in Google Console matches exactly:
-  - For Expo Go: `https://auth.expo.io`
-  - For standalone: `com.emnl2004.USG_app://redirect`
+1. The Client IDs in App.jsx don't match what's in Google Cloud Console
+2. Double-check you copied the correct Client IDs
+3. Make sure you're in the correct Google Cloud project (uevent-512603)
 
-## Security Notes
+### Alternative: Use Expo Auth Proxy
 
-1. **Never commit Client Secret to version control**
-2. Keep the Web Client ID public (it's safe in mobile apps)
-3. Backend validates all authentication via ID token
-4. Only allow institutional email domains (@mindoro.edu.ph, @minsu.edu.ph)
+If direct redirect doesn't work, switch back to Expo proxy:
 
-## Backend Configuration
-
-The backend endpoint `/api/auth/google` accepts:
-```json
-{
-  "idToken": "string",
-  "email": "string",
-  "name": "string",
-  "googleId": "string"
-}
+```javascript
+const redirectUri = AuthSession.makeRedirectUri({
+  useProxy: true, // Use Expo's auth proxy
+});
 ```
 
-Returns:
-```json
-{
-  "success": true,
-  "token": "sanctum_token_here",
-  "user": {
-    "id": 1,
-    "name": "User Name",
-    "email": "user@email.com",
-    "role": "student"
-  }
-}
-```
+And add this redirect URI to your Web OAuth client:
+- `https://auth.expo.io/@emnl1215s-team/uevent`
+
+## Current Configuration
+
+- **Package Name**: `com.emnl2004.USG_app`
+- **Bundle ID**: `com.emnl2004.USG_app`
+- **Expo Owner**: `emnl1215s-team`
+- **Expo Slug**: `uevent`
+- **SHA-1**: `58:E8:52:FF:7C:9A:84:3F:08:3E:1D:97:1C:23:91:5C:6B:5D:7F:91`

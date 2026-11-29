@@ -639,19 +639,26 @@ export default function App() {
 
   // Google OAuth configuration
   const discovery = AuthSession.useAutoDiscovery('https://accounts.google.com');
+  
+  // Use Expo's auth proxy - handles redirect URI automatically
   const redirectUri = AuthSession.makeRedirectUri({
-    useProxy: true, // Use Expo's auth proxy for compatibility
+    useProxy: true,
   });
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
       clientId: '1030695005918-aaav99eu0h5mtmo6vpna0gbrtlf42m95.apps.googleusercontent.com', // Web Client ID
-      androidClientId: '1030695005918-mmtgvscrvaa61tvihoblntclt2tu5aud.apps.googleusercontent.com', // Android Client ID
       scopes: ['openid', 'profile', 'email'],
       redirectUri,
     },
     discovery
   );
+
+  // Log redirect URI for debugging
+  useEffect(() => {
+    console.log('Google OAuth Redirect URI:', redirectUri);
+    console.log('Request:', request);
+  }, [redirectUri, request]);
 
   // Animate dropdown menu
   useEffect(() => {
