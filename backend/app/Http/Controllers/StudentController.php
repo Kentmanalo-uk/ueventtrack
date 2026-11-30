@@ -206,50 +206,72 @@ class StudentController extends Controller
      */
     public function enrollFace(Request $request): JsonResponse
     {
-        $request->validate([
-            'face_data' => 'required|string',
-        ]);
-
-        $user = $request->user();
-        
-        // Get the student record for this user
-        $student = Student::where('email', $user->email)->first();
-        
-        if (!$student) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Student record not found'
-            ], 404);
-        }
-
         try {
-            // Update student with face data (same as web version)
-            $student->update([
-                'face_data' => $request->face_data,
-                'face_enrolled_at' => now(),
+            $request->validate([
+                'face_data' => 'required|string',
             ]);
+
+            $user = $request->user();
+            
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+            
+            // Get the student record for this user
+            $student = Student::where('email', $user->email)->first();
+            
+            if (!$student) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Student record not found for email: ' . $user->email
+                ], 404);
+            }
+
+            // Update student with face data
+            $student->face_data = $request->face_data;
+            $student->face_enrolled_at = now();
+            $student->save();
 
             // Clear cache
             Cache::forget('students_active');
 
-            // Log the action
-            AuditLog::record(
-                'face_enrolled',
-                "Student {$student->first_name} {$student->last_name} enrolled face via mobile app",
-                'Student',
-                $student->id,
-                $user->id,
-                $request->ip()
-            );
+            // Try to log the action (don't fail if logging fails)
+            try {
+                AuditLog::record(
+                    'face_enrolled',
+                    "Student {$student->first_name} {$student->last_name} enrolled face via mobile app",
+                    'Student',
+                    $student->id,
+                    $user->id,
+                    $request->ip()
+                );
+            } catch (\Exception $logError) {
+                \Log::warning('Failed to create audit log for face enrollment: ' . $logError->getMessage());
+            }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Face enrolled successfully',
-                'face_enrolled_at' => $student->fresh()->face_enrolled_at
+                'face_enrolled_at' => $student->face_enrolled_at,
+                'student' => [
+                    'id' => $student->id,
+                    'name' => $student->first_name . ' ' . $student->last_name
+                ]
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
         } catch (\Exception $e) {
             \Log::error('Face enrollment error: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to enroll face: ' . $e->getMessage()

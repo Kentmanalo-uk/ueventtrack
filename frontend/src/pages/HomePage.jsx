@@ -5,6 +5,7 @@ import { Calendar, LogIn, ArrowRight, Check, Users, Smartphone, QrCode, Eye, Bar
 import { FcGoogle } from 'react-icons/fc';
 import { toast } from 'react-toastify';
 import LoginModal from '../components/LoginModal';
+import AnnouncementBanner from '../components/AnnouncementBanner';
 import { getPublicAnnouncements } from '../api/announcementApi';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
@@ -187,8 +188,15 @@ export default function HomePage() {
         </div>
       </nav>
 
+      {/* Announcement Banner */}
+      <div className="pt-20 px-4 lg:px-6">
+        <div className="max-w-7xl mx-auto">
+          <AnnouncementBanner />
+        </div>
+      </div>
+
       {/* Hero Section with Logo Left and Carousel Right */}
-      <section className="pt-24 pb-6 px-4 lg:px-6 bg-white dark:bg-gray-950 relative overflow-hidden">
+      <section className="pt-8 pb-6 px-4 lg:px-6 bg-white dark:bg-gray-950 relative overflow-hidden">
         {/* Gradient Orbs */}
         <div className="absolute top-10 left-10 w-72 h-72 bg-green-400/20 dark:bg-green-400/10 rounded-full blur-3xl" />
         <div className="absolute bottom-10 right-10 w-96 h-96 bg-emerald-400/10 dark:bg-emerald-400/5 rounded-full blur-3xl" />

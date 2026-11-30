@@ -37,6 +37,19 @@ class UpdateEventStatuses extends Command
             ->where('end_time', '>=', $currentTime)
             ->update(['status' => 'ongoing']);
 
+        // Update ongoing events that have passed their end time to completed
+        $pastOngoingCount = Event::where('status', 'ongoing')
+            ->where(function ($query) use ($today, $currentTime) {
+                // Events before today
+                $query->where('event_date', '<', $today)
+                    // OR events today but past end time
+                    ->orWhere(function ($q) use ($today, $currentTime) {
+                        $q->where('event_date', '=', $today)
+                            ->where('end_time', '<', $currentTime);
+                    });
+            })
+            ->update(['status' => 'completed']);
+
         // Update future ongoing events back to upcoming (fix incorrect statuses)
         $fixedCount = Event::where('status', 'ongoing')
             ->where('event_date', '>', $today)
@@ -44,6 +57,7 @@ class UpdateEventStatuses extends Command
 
         $this->info("Updated {$completedCount} events to completed");
         $this->info("Updated {$ongoingCount} events to ongoing");
+        $this->info("Updated {$pastOngoingCount} past ongoing events to completed");
         $this->info("Fixed {$fixedCount} incorrectly marked ongoing events");
 
         return Command::SUCCESS;

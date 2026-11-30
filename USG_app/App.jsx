@@ -8,8 +8,9 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
-import * as WebBrowser from 'expo-web-browser';
-import * as AuthSession from 'expo-auth-session';
+// Temporarily disabled - requires app rebuild with native modules
+// import * as WebBrowser from 'expo-web-browser';
+// import * as AuthSession from 'expo-auth-session';
 import { createStyles } from './styles';
 import EventDetailsModal from './src/components/EventDetailsModal';
 import BarcodeScanner from './src/components/BarcodeScanner';
@@ -18,7 +19,11 @@ import { useTheme } from './src/context/ThemeContext';
 
 const API_URL = 'https://ueventtrack.online/api';
 
-WebBrowser.maybeCompleteAuthSession();
+// Temporarily disable Google OAuth until app is rebuilt with native modules
+const GOOGLE_OAUTH_ENABLED = false;
+
+// Temporarily disabled - requires app rebuild
+// WebBrowser.maybeCompleteAuthSession();
 
 // Configure axios timeout
 axios.defaults.timeout = 10000; // 10 seconds timeout
@@ -458,7 +463,6 @@ function AttendanceTab({ dashboardData, formatDate, formatTime, styles }) {
 
 // Face Verification Tab Component
 function FaceVerificationTab({ user, dashboardData, token, onFaceEnrolled, styles }) {
-  const { isDark, toggleTheme } = useTheme();
   const student = dashboardData?.student;
   const [showFaceEnrollment, setShowFaceEnrollment] = useState(false);
 
@@ -474,6 +478,10 @@ function FaceVerificationTab({ user, dashboardData, token, onFaceEnrolled, style
             <Text style={styles.sectionTitle}>Face Recognition</Text>
           </View>
           
+          <Text style={styles.sectionDescription}>
+            Enroll your face for quick attendance check-in at events using facial recognition technology.
+          </Text>
+          
           <View style={styles.settingItem}>
             <View style={styles.settingItemLeft}>
               <View style={[styles.settingIconBox, { backgroundColor: hasFaceData ? '#dcfce7' : '#fef3c7' }]}>
@@ -484,7 +492,7 @@ function FaceVerificationTab({ user, dashboardData, token, onFaceEnrolled, style
                 />
               </View>
               <View style={styles.settingItemText}>
-                <Text style={styles.settingItemTitle}>Face Data</Text>
+                <Text style={styles.settingItemTitle}>Face Data Status</Text>
                 <Text style={styles.settingItemSubtitle}>
                   {hasFaceData ? 'Enrolled - Ready for recognition' : 'Not enrolled yet'}
                 </Text>
@@ -504,68 +512,20 @@ function FaceVerificationTab({ user, dashboardData, token, onFaceEnrolled, style
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Appearance Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Ionicons name="color-palette" size={20} color="#10b981" />
-            <Text style={styles.sectionTitle}>Appearance</Text>
-          </View>
-          
-          <View style={styles.settingItem}>
-            <View style={styles.settingItemLeft}>
-              <View style={styles.settingIconBox}>
-                <Ionicons name={isDark ? "moon" : "sunny"} size={20} color="#10b981" />
-              </View>
-              <View style={styles.settingItemText}>
-                <Text style={styles.settingItemTitle}>Dark Mode</Text>
-                <Text style={styles.settingItemSubtitle}>
-                  {isDark ? 'Dark theme enabled' : 'Light theme enabled'}
-                </Text>
-              </View>
+          {hasFaceData && student?.face_enrolled_at && (
+            <View style={styles.enrollmentInfo}>
+              <Ionicons name="time-outline" size={16} color="#6b7280" />
+              <Text style={styles.enrollmentInfoText}>
+                Enrolled on {new Date(student.face_enrolled_at).toLocaleDateString()}
+              </Text>
             </View>
-            <Switch
-              value={isDark}
-              onValueChange={toggleTheme}
-              trackColor={{ false: '#d1d5db', true: '#10b981' }}
-              thumbColor={isDark ? '#fff' : '#f3f4f6'}
-            />
-          </View>
-        </View>
-
-        {/* About Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Ionicons name="information-circle" size={20} color="#10b981" />
-            <Text style={styles.sectionTitle}>About</Text>
-          </View>
-          
-          <View style={styles.aboutCard}>
-            <Text style={styles.aboutTitle}>U-EventTrack</Text>
-            <Text style={styles.aboutDescription}>
-              Digital attendance system for Mindoro State University, Bongabong Campus USG events.
-            </Text>
-            <View style={styles.aboutFeatures}>
-              <View style={styles.aboutFeatureItem}>
-                <Ionicons name="checkmark-circle" size={16} color="#10b981" />
-                <Text style={styles.aboutFeatureText}>Face Recognition</Text>
-              </View>
-              <View style={styles.aboutFeatureItem}>
-                <Ionicons name="qr-code" size={16} color="#10b981" />
-                <Text style={styles.aboutFeatureText}>QR Code Scanning</Text>
-              </View>
-              <View style={styles.aboutFeatureItem}>
-                <Ionicons name="location" size={16} color="#10b981" />
-                <Text style={styles.aboutFeatureText}>GPS Verification</Text>
-              </View>
-            </View>
-          </View>
+          )}
         </View>
 
         <View style={styles.settingsFooter}>
           <Text style={styles.settingsFooterText}>
-            © {new Date().getFullYear()} MinSU Bongabong Campus
+            Facial recognition ensures secure and contactless attendance tracking
           </Text>
         </View>
       </View>
@@ -590,7 +550,7 @@ function FaceVerificationTab({ user, dashboardData, token, onFaceEnrolled, style
 }
 
 export default function App() {
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, toggleTheme } = useTheme();
   const styles = createStyles(colors);
   
   const [user, setUser] = useState(null);
@@ -613,6 +573,7 @@ export default function App() {
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showImagePicker, setShowImagePicker] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   
@@ -637,6 +598,9 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  // Temporarily disabled - requires app rebuild with native modules
+  // Google OAuth will be re-enabled after rebuilding the app
+  /*
   // Google OAuth configuration
   const discovery = AuthSession.useAutoDiscovery('https://accounts.google.com');
   
@@ -659,6 +623,7 @@ export default function App() {
     console.log('Google OAuth Redirect URI:', redirectUri);
     console.log('Request:', request);
   }, [redirectUri, request]);
+  */
 
   // Animate dropdown menu
   useEffect(() => {
@@ -669,6 +634,8 @@ export default function App() {
     }).start();
   }, [showProfileMenu]);
 
+  // Temporarily disabled - requires app rebuild with native modules
+  /*
   // Handle Google Sign-In response
   useEffect(() => {
     if (response?.type === 'success') {
@@ -720,6 +687,71 @@ export default function App() {
       Alert.alert('Error', 'Failed to initiate Google Sign-In');
     }
   };
+  */
+
+  // Stub function for disabled Google OAuth
+  const handleGoogleSignIn = async () => {
+    Alert.alert('Google Sign-In Disabled', 'Google Sign-In is temporarily disabled. Please use email/password to sign in.');
+  };
+
+  // Calculate correct event status based on current date/time
+  const calculateEventStatus = (event) => {
+    if (event.status === 'cancelled') {
+      return 'cancelled';
+    }
+
+    try {
+      const now = new Date();
+      
+      // Parse event date - handle both formats
+      let eventDate;
+      if (event.event_date) {
+        eventDate = new Date(event.event_date);
+      } else {
+        return event.status; // Keep original status if no date
+      }
+      
+      // Get date parts only (ignore time)
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const eventDay = new Date(eventDate.getFullYear(), eventDate.getMonth(), eventDate.getDate());
+      
+      // Compare dates
+      if (eventDay < today) {
+        return 'completed'; // Event was before today
+      } else if (eventDay > today) {
+        return 'upcoming'; // Event is in the future
+      }
+      
+      // Event is today - check time if available
+      if (!event.start_time || !event.end_time) {
+        // If no time info, default to ongoing for today's events
+        return 'ongoing';
+      }
+      
+      const currentTime = now.toTimeString().split(' ')[0]; // HH:MM:SS
+      const startTime = event.start_time;
+      const endTime = event.end_time;
+      
+      if (currentTime < startTime) {
+        return 'upcoming'; // Before start time
+      } else if (currentTime >= startTime && currentTime <= endTime) {
+        return 'ongoing'; // During event
+      } else {
+        return 'completed'; // After end time
+      }
+    } catch (error) {
+      console.log('Error calculating event status:', error);
+      return event.status; // Keep original status if error
+    }
+  };
+
+  // Update event statuses for a list of events
+  const updateEventStatuses = (events) => {
+    return events.map(event => ({
+      ...event,
+      status: calculateEventStatus(event)
+    }));
+  };
 
   const fetchPublicData = async () => {
     try {
@@ -742,7 +774,17 @@ export default function App() {
         setAnnouncements(FALLBACK_ANNOUNCEMENTS);
       }
       
-      setEvents(eventsRes.data || []);
+      // Update event statuses based on current time
+      const eventsWithUpdatedStatus = updateEventStatuses(eventsRes.data || []);
+      console.log('Events with updated status:', eventsWithUpdatedStatus.map(e => ({
+        name: e.event_name,
+        date: e.event_date,
+        start: e.start_time,
+        end: e.end_time,
+        originalStatus: eventsRes.data?.find(ev => ev.id === e.id)?.status,
+        calculatedStatus: e.status
+      })));
+      setEvents(eventsWithUpdatedStatus);
     } catch (error) {
       console.log('Error fetching public data:', error.message);
       // Use fallback if API call fails
@@ -764,7 +806,21 @@ export default function App() {
         }
       });
       console.log('Dashboard response:', response.data);
-      setDashboardData(response.data);
+      
+      // Update event statuses in dashboard data
+      const updatedDashboardData = {
+        ...response.data,
+        upcomingEvents: response.data.upcomingEvents ? updateEventStatuses(response.data.upcomingEvents) : [],
+        recentAttendance: response.data.recentAttendance ? response.data.recentAttendance.map(attendance => ({
+          ...attendance,
+          event: attendance.event ? {
+            ...attendance.event,
+            status: calculateEventStatus(attendance.event)
+          } : attendance.event
+        })) : []
+      };
+      
+      setDashboardData(updatedDashboardData);
     } catch (error) {
       console.log('Error fetching dashboard:', error);
       console.log('Dashboard error response:', error.response?.data);
@@ -811,6 +867,33 @@ export default function App() {
       fetchDashboard();
     }
   }, [user, token]);
+
+  // Auto-update event statuses every minute
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Update events list
+      if (events.length > 0) {
+        setEvents(prevEvents => updateEventStatuses(prevEvents));
+      }
+      
+      // Update dashboard data
+      if (dashboardData?.upcomingEvents) {
+        setDashboardData(prevData => ({
+          ...prevData,
+          upcomingEvents: updateEventStatuses(prevData.upcomingEvents || []),
+          recentAttendance: (prevData.recentAttendance || []).map(attendance => ({
+            ...attendance,
+            event: attendance.event ? {
+              ...attendance.event,
+              status: calculateEventStatus(attendance.event)
+            } : attendance.event
+          }))
+        }));
+      }
+    }, 60000); // Update every minute
+
+    return () => clearInterval(interval);
+  }, [events, dashboardData]);
 
   const handleLogin = async (email, password) => {
     try {
@@ -1343,50 +1426,12 @@ export default function App() {
               <TouchableOpacity 
                 style={styles.dropdownItem}
                 onPress={() => {
-                  setProfileForm({ name: user?.name || '', email: user?.email || '' });
-                  setShowEditProfile(true);
                   setShowProfileMenu(false);
+                  setShowSettings(true);
                 }}
               >
-                <Ionicons name="create-outline" size={20} color="#10b981" />
-                <Text style={styles.dropdownItemText}>Edit Profile</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={styles.dropdownItem}
-                onPress={() => {
-                  setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
-                  setShowChangePassword(true);
-                  setShowProfileMenu(false);
-                }}
-              >
-                <Ionicons name="lock-closed-outline" size={20} color="#10b981" />
-                <Text style={styles.dropdownItemText}>Change Password</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={styles.dropdownItem}
-                onPress={() => {
-                  setShowImagePicker(true);
-                  setShowProfileMenu(false);
-                }}
-              >
-                <Ionicons name="camera-outline" size={20} color="#10b981" />
-                <Text style={styles.dropdownItemText}>Upload Profile Picture</Text>
-              </TouchableOpacity>
-
-              <View style={styles.dropdownDivider} />
-
-              <TouchableOpacity 
-                style={styles.dropdownItem}
-                onPress={() => {
-                  setShowProfileMenu(false);
-                  // Navigate to a settings modal or just close (settings moved to dropdown)
-                  Alert.alert('Settings', 'Dark Mode and other preferences can be accessed from the Face Scan tab.');
-                }}
-              >
-                <Ionicons name="color-palette-outline" size={20} color="#10b981" />
-                <Text style={styles.dropdownItemText}>Appearance</Text>
+                <Ionicons name="settings-outline" size={20} color="#10b981" />
+                <Text style={styles.dropdownItemText}>Settings</Text>
               </TouchableOpacity>
 
               <View style={styles.dropdownDivider} />
@@ -1717,6 +1762,190 @@ export default function App() {
             </View>
           </View>
         </Modal>
+
+        {/* Settings Modal */}
+        <Modal
+          visible={showSettings}
+          animationType="slide"
+          transparent={false}
+          onRequestClose={() => setShowSettings(false)}
+        >
+          <View style={{ flex: 1, backgroundColor: colors.background }}>
+            <View style={styles.settingsContainer}>
+              {/* Header */}
+              <View style={[styles.settingsHeader, { paddingTop: 50 }]}>
+                <TouchableOpacity onPress={() => setShowSettings(false)}>
+                  <Ionicons name="arrow-back" size={24} color="#10b981" />
+                </TouchableOpacity>
+                <Text style={styles.settingsHeaderTitle}>Settings</Text>
+                <View style={{ width: 24 }} />
+              </View>
+
+              <ScrollView style={styles.settingsScrollContent}>
+                {/* Profile & Security Section */}
+                <View style={styles.section}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Ionicons name="person-circle" size={20} color="#10b981" />
+                    <Text style={styles.sectionTitle}>Profile & Security</Text>
+                  </View>
+                  
+                  <TouchableOpacity 
+                    style={styles.settingItem}
+                    onPress={() => {
+                      setPasswordForm({ name: user.name, email: user.email });
+                      setShowEditProfile(true);
+                      setShowSettings(false);
+                    }}
+                  >
+                    <View style={styles.settingItemLeft}>
+                      <View style={styles.settingIconBox}>
+                        <Ionicons name="create-outline" size={20} color="#10b981" />
+                      </View>
+                      <View style={styles.settingItemText}>
+                        <Text style={styles.settingItemTitle}>Edit Profile</Text>
+                        <Text style={styles.settingItemSubtitle}>
+                          Update your name and email
+                        </Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.settingItem}
+                    onPress={() => {
+                      setPasswordForm({ current_password: '', password: '', password_confirmation: '' });
+                      setShowChangePassword(true);
+                      setShowSettings(false);
+                    }}
+                  >
+                    <View style={styles.settingItemLeft}>
+                      <View style={styles.settingIconBox}>
+                        <Ionicons name="lock-closed-outline" size={20} color="#10b981" />
+                      </View>
+                      <View style={styles.settingItemText}>
+                        <Text style={styles.settingItemTitle}>Change Password</Text>
+                        <Text style={styles.settingItemSubtitle}>
+                          Update your account password
+                        </Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.settingItem}
+                    onPress={() => {
+                      setShowImagePicker(true);
+                      setShowSettings(false);
+                    }}
+                  >
+                    <View style={styles.settingItemLeft}>
+                      <View style={styles.settingIconBox}>
+                        <Ionicons name="camera-outline" size={20} color="#10b981" />
+                      </View>
+                      <View style={styles.settingItemText}>
+                        <Text style={styles.settingItemTitle}>Profile Picture</Text>
+                        <Text style={styles.settingItemSubtitle}>
+                          Upload or take a new photo
+                        </Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Appearance Section */}
+                <View style={styles.section}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Ionicons name="color-palette" size={20} color="#10b981" />
+                    <Text style={styles.sectionTitle}>Appearance</Text>
+                  </View>
+                  
+                  <View style={styles.settingItem}>
+                    <View style={styles.settingItemLeft}>
+                      <View style={styles.settingIconBox}>
+                        <Ionicons name={isDark ? "moon" : "sunny"} size={20} color="#10b981" />
+                      </View>
+                      <View style={styles.settingItemText}>
+                        <Text style={styles.settingItemTitle}>Dark Mode</Text>
+                        <Text style={styles.settingItemSubtitle}>
+                          {isDark ? 'Dark theme enabled' : 'Light theme enabled'}
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={isDark}
+                      onValueChange={toggleTheme}
+                      trackColor={{ false: '#d1d5db', true: '#10b981' }}
+                      thumbColor={isDark ? '#fff' : '#f3f4f6'}
+                    />
+                  </View>
+                </View>
+
+                {/* About Section */}
+                <View style={styles.section}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Ionicons name="information-circle" size={20} color="#10b981" />
+                    <Text style={styles.sectionTitle}>About</Text>
+                  </View>
+                  
+                  <View style={styles.aboutCard}>
+                    <Image 
+                      source={require('./assets/usg-logo.png')} 
+                      style={styles.aboutLogo}
+                      resizeMode="contain"
+                    />
+                    <Text style={styles.aboutTitle}>U-EventTrack</Text>
+                    <Text style={styles.aboutVersion}>Version 2.0.0</Text>
+                    <Text style={styles.aboutDescription}>
+                      Digital attendance system for Mindoro State University, Bongabong Campus USG events.
+                    </Text>
+                    
+                    <View style={styles.aboutDivider} />
+                    
+                    <Text style={styles.aboutFeaturesTitle}>Features</Text>
+                    <View style={styles.aboutFeatures}>
+                      <View style={styles.aboutFeatureItem}>
+                        <Ionicons name="scan" size={16} color="#10b981" />
+                        <Text style={styles.aboutFeatureText}>Face Recognition</Text>
+                      </View>
+                      <View style={styles.aboutFeatureItem}>
+                        <Ionicons name="qr-code" size={16} color="#10b981" />
+                        <Text style={styles.aboutFeatureText}>QR Code Scanning</Text>
+                      </View>
+                      <View style={styles.aboutFeatureItem}>
+                        <Ionicons name="location" size={16} color="#10b981" />
+                        <Text style={styles.aboutFeatureText}>GPS Verification</Text>
+                      </View>
+                      <View style={styles.aboutFeatureItem}>
+                        <Ionicons name="calendar" size={16} color="#10b981" />
+                        <Text style={styles.aboutFeatureText}>Event Management</Text>
+                      </View>
+                      <View style={styles.aboutFeatureItem}>
+                        <Ionicons name="stats-chart" size={16} color="#10b981" />
+                        <Text style={styles.aboutFeatureText}>Attendance Analytics</Text>
+                      </View>
+                      <View style={styles.aboutFeatureItem}>
+                        <Ionicons name="notifications" size={16} color="#10b981" />
+                        <Text style={styles.aboutFeatureText}>Real-time Notifications</Text>
+                      </View>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.settingsFooter}>
+                  <Text style={styles.settingsFooterText}>
+                    © {new Date().getFullYear()} MinSU Bongabong Campus
+                  </Text>
+                  <Text style={styles.settingsFooterText}>
+                    University Student Government
+                  </Text>
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
       </LinearGradient>
     );
   }
@@ -1816,6 +2045,8 @@ export default function App() {
 
             {/* Action Buttons */}
             <View style={styles.landingActions}>
+              {/* Google Sign-In Button - Temporarily Hidden */}
+              {GOOGLE_OAUTH_ENABLED && (
               <TouchableOpacity 
                 style={styles.landingGoogleButton}
                 onPress={handleGoogleSignIn}
@@ -1833,22 +2064,32 @@ export default function App() {
                   </>
                 )}
               </TouchableOpacity>
+              )}
 
               <TouchableOpacity 
-                style={styles.landingEmailButton}
+                style={styles.landingSignUpButton}
                 onPress={() => setShowRegisterModal(true)}
               >
-                <Ionicons name="mail-outline" size={20} color="#000" />
-                <Text style={styles.landingEmailButtonText}>Continue with Email</Text>
+                <Ionicons name="person-add-outline" size={20} color="#fff" />
+                <Text style={styles.landingSignUpButtonText}>Sign Up</Text>
               </TouchableOpacity>
 
-              {/* Already have account */}
-              <View style={styles.landingFooterText}>
-                <Text style={styles.landingFooterLabel}>Already have an account? </Text>
-                <TouchableOpacity onPress={() => setShowLoginModal(true)}>
-                  <Text style={styles.landingFooterLink}>Log in</Text>
-                </TouchableOpacity>
+              {/* Divider */}
+              <View style={styles.landingDivider}>
+                <View style={styles.landingDividerLine} />
+                <Text style={styles.landingDividerText}>or</Text>
+                <View style={styles.landingDividerLine} />
               </View>
+
+              <TouchableOpacity 
+                style={styles.landingLoginButton}
+                onPress={() => setShowLoginModal(true)}
+              >
+                <Ionicons name="log-in-outline" size={20} color="#10b981" />
+                <Text style={styles.landingLoginButtonText}>Login</Text>
+              </TouchableOpacity>
+
+              {/* Already have account - Removed since we have Login button */}
 
               {/* Trouble signing in */}
               <TouchableOpacity style={{ alignItems: 'center', marginTop: 12 }}>

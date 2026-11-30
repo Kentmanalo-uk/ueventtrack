@@ -46,6 +46,19 @@ class AuthController extends Controller
             ->where('end_time', '>=', $currentTime)
             ->update(['status' => 'ongoing']);
 
+        // Update ongoing events that have passed their end time to completed
+        Event::where('status', 'ongoing')
+            ->where(function ($query) use ($today, $currentTime) {
+                // Events before today
+                $query->where('event_date', '<', $today)
+                    // OR events today but past end time
+                    ->orWhere(function ($q) use ($today, $currentTime) {
+                        $q->where('event_date', '=', $today)
+                            ->where('end_time', '<', $currentTime);
+                    });
+            })
+            ->update(['status' => 'completed']);
+
         // Update future ongoing events back to upcoming (fix incorrect statuses)
         Event::where('status', 'ongoing')
             ->where('event_date', '>', $today)

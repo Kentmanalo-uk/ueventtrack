@@ -42,6 +42,19 @@ class EventController extends Controller
             ->where('end_time', '>=', $currentTime)
             ->update(['status' => 'ongoing']);
 
+        // Update ongoing events that have passed their end time to completed
+        Event::where('status', 'ongoing')
+            ->where(function ($query) use ($today, $currentTime) {
+                // Events before today
+                $query->where('event_date', '<', $today)
+                    // OR events today but past end time
+                    ->orWhere(function ($q) use ($today, $currentTime) {
+                        $q->where('event_date', '=', $today)
+                            ->where('end_time', '<', $currentTime);
+                    });
+            })
+            ->update(['status' => 'completed']);
+
         // Update future ongoing events back to upcoming (fix incorrect statuses)
         Event::where('status', 'ongoing')
             ->where('event_date', '>', $today)
@@ -180,6 +193,25 @@ class EventController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Public endpoint for upcoming events (no authentication required)
+     * Used for landing page announcement banner
+     */
+    public function publicUpcoming(): JsonResponse
+    {
+        // Update event statuses before fetching
+        $this->updateEventStatuses();
+
+        $events = Event::where('status', 'upcoming')
+            ->where('event_date', '>=', Carbon::today()->toDateString())
+            ->orderBy('event_date')
+            ->orderBy('start_time')
+            ->limit(10)
+            ->get(['id', 'event_name', 'description', 'event_date', 'start_time', 'end_time', 'venue', 'status']);
+
+        return response()->json(['data' => $events]);
     }
 }
 

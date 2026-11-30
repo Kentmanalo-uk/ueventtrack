@@ -18,6 +18,7 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/mobile/login', [AuthController::class, 'mobileLogin']);
 Route::post('/register-student', [AuthController::class, 'registerStudent']);
 Route::get('/announcements/public', [AnnouncementController::class, 'public']);
+Route::get('/events/public', [EventController::class, 'publicUpcoming']); // Public upcoming events for landing page
 
 // Google OAuth routes (no CSRF required for callbacks)
 Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'getGoogleAuthUrl']);
