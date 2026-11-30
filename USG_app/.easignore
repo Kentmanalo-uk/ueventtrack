@@ -2,10 +2,16 @@
 # Files and directories to exclude from the EAS build upload
 
 # Backend folder (not needed for mobile app build)
+../backend
 ../backend/**
+**/backend
+**/backend/**
 
-# Frontend folder (not needed for mobile app build)  
+# Frontend folder (not needed for mobile app build)
+../frontend
 ../frontend/**
+**/frontend
+**/frontend/**
 
 # Node modules
 node_modules/**
