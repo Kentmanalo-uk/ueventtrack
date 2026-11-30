@@ -9,8 +9,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 // Temporarily disabled - requires app rebuild with native modules
-// import * as WebBrowser from 'expo-web-browser';
-// import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
+import * as AuthSession from 'expo-auth-session';
 import { createStyles } from './styles';
 import EventDetailsModal from './src/components/EventDetailsModal';
 import BarcodeScanner from './src/components/BarcodeScanner';
@@ -19,11 +19,11 @@ import { useTheme } from './src/context/ThemeContext';
 
 const API_URL = 'https://ueventtrack.online/api';
 
-// Temporarily disable Google OAuth until app is rebuilt with native modules
-const GOOGLE_OAUTH_ENABLED = false;
+// Enable Google OAuth for APK build
+const GOOGLE_OAUTH_ENABLED = true;
 
-// Temporarily disabled - requires app rebuild
-// WebBrowser.maybeCompleteAuthSession();
+// Initialize WebBrowser for Google OAuth
+WebBrowser.maybeCompleteAuthSession();
 
 // Configure axios timeout
 axios.defaults.timeout = 10000; // 10 seconds timeout
@@ -598,9 +598,6 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Temporarily disabled - requires app rebuild with native modules
-  // Google OAuth will be re-enabled after rebuilding the app
-  /*
   // Google OAuth configuration
   const discovery = AuthSession.useAutoDiscovery('https://accounts.google.com');
   
@@ -623,7 +620,6 @@ export default function App() {
     console.log('Google OAuth Redirect URI:', redirectUri);
     console.log('Request:', request);
   }, [redirectUri, request]);
-  */
 
   // Animate dropdown menu
   useEffect(() => {
@@ -634,12 +630,10 @@ export default function App() {
     }).start();
   }, [showProfileMenu]);
 
-  // Temporarily disabled - requires app rebuild with native modules
-  /*
   // Handle Google Sign-In response
   useEffect(() => {
     if (response?.type === 'success') {
-      const { authentication } = response;
+      const { authentication} = response;
       handleGoogleSignInSuccess(authentication.accessToken, authentication.idToken);
     }
   }, [response]);
@@ -659,21 +653,23 @@ export default function App() {
         email: userInfo.email,
         name: userInfo.name,
         googleId: userInfo.sub,
+        avatar: userInfo.picture,
       });
 
-      if (response.data.success) {
+      if (response.data.token) {
         const { token: authToken, user: userData } = response.data;
         setToken(authToken);
         setUser(userData);
         await AsyncStorage.setItem('token', authToken);
         await AsyncStorage.setItem('user', JSON.stringify(userData));
-        Alert.alert('Success', `Welcome, ${userData.name}!`);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
+        Alert.alert('Success', `Welcome, ${userData.first_name || userData.name}!`);
       } else {
         Alert.alert('Error', response.data.message || 'Google Sign-In failed');
       }
     } catch (error) {
       console.log('Google Sign-In error:', error);
-      Alert.alert('Error', 'Failed to sign in with Google. Please try again.');
+      Alert.alert('Error', error.response?.data?.message || 'Failed to sign in with Google. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -686,12 +682,6 @@ export default function App() {
       console.log('Google Sign-In error:', error);
       Alert.alert('Error', 'Failed to initiate Google Sign-In');
     }
-  };
-  */
-
-  // Stub function for disabled Google OAuth
-  const handleGoogleSignIn = async () => {
-    Alert.alert('Google Sign-In Disabled', 'Google Sign-In is temporarily disabled. Please use email/password to sign in.');
   };
 
   // Calculate correct event status based on current date/time
