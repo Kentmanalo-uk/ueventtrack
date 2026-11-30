@@ -1,0 +1,20 @@
+INSTRUCTIONS:
+============
+
+Please save your U-EventTrack mobile app showcase image as:
+  app-showcase.png
+
+This file should be placed in this directory (frontend/public/)
+
+The image should show:
+- U-EventTrack logo
+- Mobile phone mockups displaying the app interface
+- Login screen, dashboard, and attendance screens
+- Green/teal color scheme matching the brand
+
+Recommended image specs:
+- Format: PNG (transparent background preferred)
+- Dimensions: 1024x768px or similar landscape ratio
+- File size: Under 500KB for fast loading
+
+Once added, the image will appear in the promotional ad section on the landing page.

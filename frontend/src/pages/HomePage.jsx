@@ -367,75 +367,136 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-24 px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-20">
-            <div className="inline-block px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full text-xs font-bold uppercase tracking-wider mb-6">
-              Features
-            </div>
-            <h2 className="font-display text-5xl lg:text-6xl font-semibold text-gray-900 dark:text-white mb-6 tracking-tight">
-              Everything You Need
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto font-medium">
-              Modern tools designed for efficient campus-wide attendance management
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              {
-                icon: <QrCode className="w-7 h-7" />,
-                title: 'Barcode Scanning',
-                desc: 'Fast and reliable barcode-based check-in for quick student verification at events',
-                gradient: 'from-green-500 to-emerald-600',
-              },
-              {
-                icon: <Eye className="w-7 h-7" />,
-                title: 'Face Recognition',
-                desc: 'Touchless facial recognition attendance for maximum convenience and hygiene',
-                gradient: 'from-emerald-500 to-teal-600',
-              },
-              {
-                icon: <Smartphone className="w-7 h-7" />,
-                title: 'Mobile App',
-                desc: 'Native mobile application for students to check-in and view their attendance',
-                gradient: 'from-teal-500 to-cyan-600',
-              },
-              {
-                icon: <BarChart2 className="w-7 h-7" />,
-                title: 'Real-time Analytics',
-                desc: 'Live dashboards with attendance trends, insights, and detailed reports',
-                gradient: 'from-green-500 to-emerald-600',
-              },
-              {
-                icon: <Users className="w-7 h-7" />,
-                title: 'Student Management',
-                desc: 'Complete student database with course tracking and profile management',
-                gradient: 'from-emerald-500 to-teal-600',
-              },
-              {
-                icon: <Calendar className="w-7 h-7" />,
-                title: 'Event Management',
-                desc: 'Create and manage events with automated attendance tracking and notifications',
-                gradient: 'from-teal-500 to-cyan-600',
-              },
-            ].map((feature, i) => (
-              <div
-                key={i}
-                className="group relative bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-sm hover:shadow-2xl border-2 border-gray-100 dark:border-gray-700 hover:border-transparent transition-all duration-300 hover:-translate-y-2"
-              >
-                <div className="absolute inset-0 rounded-3xl bg-gradient-to-br opacity-0 group-hover:opacity-5 transition-opacity duration-300" 
-                  style={{ backgroundImage: `linear-gradient(to bottom right, var(--tw-gradient-stops))` }} />
+      {/* App Showcase Section - Replaces Features */}
+      <section className="py-24 px-0 bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950">
+        <div className="max-w-[1600px] mx-auto px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
+            {/* Left side - Phone mockups */}
+            <div className="relative order-2 lg:order-1 lg:pl-8">
+              <div className="relative h-[500px] md:h-[600px] lg:h-[700px]">
+                {/* Background decoration */}
+                <div className="absolute inset-0 bg-gradient-to-br from-green-100 via-emerald-100 to-teal-100 dark:from-green-900/20 dark:via-emerald-900/20 dark:to-teal-900/20 rounded-3xl" />
+                <div className="absolute top-10 right-10 w-72 h-72 bg-green-400/20 dark:bg-green-400/10 rounded-full blur-3xl" />
+                <div className="absolute bottom-10 left-10 w-64 h-64 bg-emerald-400/20 dark:bg-emerald-400/10 rounded-full blur-3xl" />
                 
-                <div className={`inline-flex p-4 rounded-2xl bg-gradient-to-br ${feature.gradient} text-white mb-6 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                  {feature.icon}
+                {/* Phone showcase image */}
+                <div className="absolute inset-0 flex items-center justify-center p-6 lg:p-8">
+                  <div className="relative w-full h-full">
+                    <img 
+                      src="/app-showcase.png" 
+                      alt="U-EventTrack Mobile App Showcase" 
+                      className="w-full h-full object-contain drop-shadow-2xl"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'flex';
+                      }}
+                    />
+                    {/* Fallback if image not found */}
+                    <div className="hidden absolute inset-0 items-center justify-center">
+                      <div className="text-center space-y-6">
+                        <div className="w-40 h-40 mx-auto bg-white dark:bg-gray-800 rounded-3xl flex items-center justify-center shadow-2xl">
+                          <Smartphone className="w-20 h-20 text-green-600" />
+                        </div>
+                        <div>
+                          <p className="text-gray-900 dark:text-white font-bold text-xl mb-2">Mobile App Preview</p>
+                          <p className="text-gray-600 dark:text-gray-400 text-sm">Add app-showcase.png to see phones</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3">{feature.title}</h3>
-                <p className="text-gray-600 dark:text-gray-300 leading-relaxed font-medium">{feature.desc}</p>
-                <ChevronRight className="w-5 h-5 text-gray-300 dark:text-gray-600 absolute bottom-8 right-8 group-hover:text-green-600 dark:group-hover:text-green-400 group-hover:translate-x-1 transition-all" />
               </div>
-            ))}
+            </div>
+
+            {/* Right side - Text content */}
+            <div className="space-y-8 order-1 lg:order-2 lg:pr-8">
+              {/* Logo */}
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600 p-[3px] shadow-lg">
+                  <div className="w-full h-full rounded-2xl bg-white dark:bg-gray-900 flex items-center justify-center overflow-hidden p-2">
+                    <img src="/usg-logo.png" alt="U-EventTrack" className="w-full h-full object-contain" />
+                  </div>
+                </div>
+                <div>
+                  <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
+                    U-EVENTTRACK
+                  </h2>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold">
+                    Fines & Attendance System
+                  </p>
+                </div>
+              </div>
+
+              {/* Main heading */}
+              <div>
+                <div className="inline-block px-4 py-2 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full text-xs font-bold uppercase tracking-wider mb-4">
+                  Mobile Application
+                </div>
+                <h3 className="font-display text-4xl lg:text-5xl font-semibold text-gray-900 dark:text-white mb-4 tracking-tight">
+                  Everything You Need in Your Pocket
+                </h3>
+                <p className="text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
+                  Empowering students and organizers to track events, manage check-ins, and oversee fines seamlessly.
+                </p>
+              </div>
+
+              {/* Features list */}
+              <div className="space-y-3">
+                {[
+                  {
+                    title: 'Barcode Scanning',
+                    desc: 'Fast and reliable barcode-based check-in for quick student verification'
+                  },
+                  {
+                    title: 'Face Recognition',
+                    desc: 'Touchless facial recognition attendance for maximum convenience'
+                  },
+                  {
+                    title: 'Mobile Check-in',
+                    desc: 'Native mobile application for students to check-in and view attendance'
+                  },
+                  {
+                    title: 'Real-time Analytics',
+                    desc: 'Live dashboards with attendance trends and detailed reports'
+                  },
+                  {
+                    title: 'Student Management',
+                    desc: 'Complete student database with course tracking and profiles'
+                  },
+                  {
+                    title: 'Event Management',
+                    desc: 'Create and manage events with automated attendance tracking'
+                  },
+                ].map((feature, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="flex-shrink-0 w-5 h-5 bg-green-600 dark:bg-green-500 text-white rounded-full flex items-center justify-center mt-0.5">
+                      <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-gray-900 dark:text-white mb-0.5">{feature.title}</h4>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{feature.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* CTA Button */}
+              <div className="pt-4">
+                <a 
+                  href="https://expo.dev/artifacts/eas/LiIoOl9NRUujMPUkGXfZDjH0059Hw-Otypgfr6gVwt0.apk"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105"
+                >
+                  <Smartphone className="w-5 h-5" />
+                  Download Mobile App
+                  <ArrowRight className="w-5 h-5" />
+                </a>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+                  Available for Android • Free Download
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
