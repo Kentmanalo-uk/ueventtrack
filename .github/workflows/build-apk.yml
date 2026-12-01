@@ -1,0 +1,37 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:  # Allows manual trigger
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build APK without Google Sign-In
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: npm
+          cache-dependency-path: ./USG_app/package-lock.json
+          
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          
+      - name: Install dependencies
+        working-directory: ./USG_app
+        run: npm ci
+        
+      - name: Build Android APK
+        working-directory: ./USG_app
+        run: eas build --platform android --profile preview --non-interactive --no-wait

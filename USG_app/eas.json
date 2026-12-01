@@ -13,9 +13,7 @@
       "android": {
         "buildType": "apk"
       },
-      "env": {
-        "EAS_LOCAL_BUILD_SKIP_CLEANUP": "1"
-      }
+      "channel": "preview"
     },
     "preview-apk": {
       "android": {
