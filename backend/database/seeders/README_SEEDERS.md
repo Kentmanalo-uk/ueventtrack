@@ -8,7 +8,7 @@ Seeds 150 realistic student records with Filipino names and MinSU courses.
 **Features:**
 - ✅ 150 student records
 - ✅ Realistic Filipino first and last names
-- ✅ **50+ programs across 10 colleges** at MinSU-Bongabong
+- ✅ **7 programs** matching UI dropdowns (frontend/mobile)
 - ✅ Year levels 1-4
 - ✅ Student IDs in format: YYYY-XXXXX
 - ✅ MinSU email addresses (@minsu.edu.ph)
@@ -69,65 +69,17 @@ php artisan db:seed --class=StudentsSeeder --force
 ]
 ```
 
-### Programs Included (50+ Programs across 10 Colleges)
+### Programs Included (7 Programs)
 
-#### 1. College of Teacher Education (CTE)
-- BSED-English, BSED-Math, BSED-Science, BSED-Filipino, BSED-Social Studies
-- BEED (Elementary Education)
-- BPEd (Physical Education)
+Matches the programs defined in frontend/mobile UI dropdowns:
 
-#### 2. College of Agriculture (CA)
-- BSA (Agriculture)
-- BSAB (Agribusiness)
-- BSF (Forestry)
-- BSFT (Food Technology)
-
-#### 3. College of Arts and Sciences (CAS)
-- BS Biology, BS Chemistry, BS Mathematics, BS Physics
-- AB English, AB Filipino, AB Political Science, AB Psychology
-
-#### 4. College of Engineering and Technology (CET)
-- BSIT (Information Technology)
-- BSCS (Computer Science)
-- BSCpE (Computer Engineering)
-- BSEE (Electrical Engineering)
-- BSCE (Civil Engineering)
-- BSArch (Architecture)
-
-#### 5. College of Business and Management (CBM)
-- BSBA-FM (Financial Management)
-- BSBA-HRM (Human Resource Management)
-- BSBA-MM (Marketing Management)
-- BSBA-OM (Operations Management)
-- BSA-Accountancy
-- BSAIS (Accounting Information Systems)
-
-#### 6. College of Hospitality and Tourism Management (CHTM)
-- BSHM (Hospitality Management)
-- BSTM (Tourism Management)
-- BSHRM (Hotel and Restaurant Management)
-
-#### 7. College of Nursing (CN)
-- BSN (Nursing)
-- BSM (Midwifery)
-
-#### 8. College of Criminology (CC)
-- BSCrim (Criminology)
-- BSForensic (Forensic Science)
-
-#### 9. College of Fisheries (CF)
-- BSFi (Fisheries)
-- BSFi-Aquaculture
-
-#### 10. College of Veterinary Medicine (CVM)
-- DVM (Doctor of Veterinary Medicine)
-- BS Animal Science
-
-#### 11. College of Industrial Technology (CIT)
-- BIT-Automotive
-- BIT-Electrical
-- BIT-Electronics
-- BIT-Mechanical
+1. **BSEED** - BS Early Education
+2. **BSIT** - BS Information Technology
+3. **BSCPE** - BS Computer Engineering
+4. **BSFI** - BS Fisheries
+5. **BSHM** - BS Hospitality Management
+6. **BSCRIM** - BS Criminology
+7. **BSPOLSCI** - BS Political Science
 
 ### Student ID Format
 - Format: `YYYY-XXXXX`

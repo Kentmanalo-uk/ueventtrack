@@ -14,66 +14,18 @@ class StudentsSeeder extends Seeder
      */
     public function run(): void
     {
-        // Sample programs at Mindoro State University - Bongabong Campus
-        // Organized by College
+        // Clear existing students data (use delete instead of truncate due to foreign keys)
+        DB::table('students')->delete();
+        
+        // Programs defined in the UI (frontend/mobile app)
         $programs = [
-            // College of Teacher Education (CTE)
-            'BSED-English', 'BSED-Math', 'BSED-Science', 'BSED-Filipino', 'BSED-Social Studies',
-            'BEED', // Bachelor of Elementary Education
-            'BPEd', // Bachelor of Physical Education
-            
-            // College of Agriculture (CA)
-            'BSA', // Bachelor of Science in Agriculture
-            'BSAB', // Bachelor of Science in Agribusiness
-            'BSF', // Bachelor of Science in Forestry
-            'BSFT', // Bachelor of Science in Food Technology
-            
-            // College of Arts and Sciences (CAS)
-            'BS Biology', 'BS Chemistry', 'BS Mathematics', 'BS Physics',
-            'AB English', 'AB Filipino', 'AB Political Science', 'AB Psychology',
-            
-            // College of Engineering and Technology (CET)
-            'BSIT', // Bachelor of Science in Information Technology
-            'BSCS', // Bachelor of Science in Computer Science
-            'BSCpE', // Bachelor of Science in Computer Engineering
-            'BSEE', // Bachelor of Science in Electrical Engineering
-            'BSCE', // Bachelor of Science in Civil Engineering
-            'BSArch', // Bachelor of Science in Architecture
-            
-            // College of Business and Management (CBM)
-            'BSBA-FM', // Financial Management
-            'BSBA-HRM', // Human Resource Management
-            'BSBA-MM', // Marketing Management
-            'BSBA-OM', // Operations Management
-            'BSA-Accountancy', // Bachelor of Science in Accountancy
-            'BSAIS', // Bachelor of Science in Accounting Information Systems
-            
-            // College of Hospitality and Tourism Management (CHTM)
-            'BSHM', // Bachelor of Science in Hospitality Management
-            'BSTM', // Bachelor of Science in Tourism Management
-            'BSHRM', // Bachelor of Science in Hotel and Restaurant Management
-            
-            // College of Nursing (CN)
-            'BSN', // Bachelor of Science in Nursing
-            'BSM', // Bachelor of Science in Midwifery
-            
-            // College of Criminology (CC)
-            'BSCrim', // Bachelor of Science in Criminology
-            'BSForensic', // Bachelor of Science in Forensic Science
-            
-            // College of Fisheries (CF)
-            'BSFi', // Bachelor of Science in Fisheries
-            'BSFi-Aquaculture', // Aquaculture specialization
-            
-            // College of Veterinary Medicine (CVM)
-            'DVM', // Doctor of Veterinary Medicine
-            'BS Animal Science',
-            
-            // College of Industrial Technology (CIT)
-            'BIT-Automotive', // Bachelor of Industrial Technology
-            'BIT-Electrical',
-            'BIT-Electronics',
-            'BIT-Mechanical',
+            'BSEED',    // BS Early Education
+            'BSIT',     // BS Information Technology
+            'BSCPE',    // BS Computer Engineering
+            'BSFI',     // BS Fisheries
+            'BSHM',     // BS Hospitality Management
+            'BSCRIM',   // BS Criminology
+            'BSPOLSCI', // BS Political Science
         ];
 
         // Filipino first names (expanded)
@@ -166,18 +118,14 @@ class StudentsSeeder extends Seeder
 
         $this->command->info('✅ Successfully seeded 150 student records!');
         $this->command->info('📧 Default password for all students: password123');
-        $this->command->info('🎓 Programs across 10 Colleges:');
-        $this->command->info('   📚 CTE: BSED (English/Math/Science/Filipino/Social Studies), BEED, BPEd');
-        $this->command->info('   🌾 CA: BSA, BSAB, BSF, BSFT');
-        $this->command->info('   🔬 CAS: BS Biology/Chemistry/Math/Physics, AB English/Filipino/PolSci/Psych');
-        $this->command->info('   💻 CET: BSIT, BSCS, BSCpE, BSEE, BSCE, BSArch');
-        $this->command->info('   💼 CBM: BSBA (FM/HRM/MM/OM), BSA-Accountancy, BSAIS');
-        $this->command->info('   🏨 CHTM: BSHM, BSTM, BSHRM');
-        $this->command->info('   ⚕️ CN: BSN, BSM');
-        $this->command->info('   👮 CC: BSCrim, BSForensic');
-        $this->command->info('   🐟 CF: BSFi, BSFi-Aquaculture');
-        $this->command->info('   🐾 CVM: DVM, BS Animal Science');
-        $this->command->info('   🔧 CIT: BIT (Automotive/Electrical/Electronics/Mechanical)');
+        $this->command->info('🎓 Programs:');
+        $this->command->info('   - BSEED (BS Early Education)');
+        $this->command->info('   - BSIT (BS Information Technology)');
+        $this->command->info('   - BSCPE (BS Computer Engineering)');
+        $this->command->info('   - BSFI (BS Fisheries)');
+        $this->command->info('   - BSHM (BS Hospitality Management)');
+        $this->command->info('   - BSCRIM (BS Criminology)');
+        $this->command->info('   - BSPOLSCI (BS Political Science)');
         $this->command->info('📊 Distribution:');
         $this->command->info('   - Active students: ~135 (90%)');
         $this->command->info('   - Inactive students: ~15 (10%)');
