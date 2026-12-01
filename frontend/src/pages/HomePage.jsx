@@ -111,16 +111,16 @@ export default function HomePage() {
       {/* Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-green-600 via-green-300 to-white dark:from-green-800 dark:via-green-700 dark:to-gray-900 backdrop-blur-xl border-b border-green-200/50 dark:border-green-700/50 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600 p-[2px] shadow-lg">
+          <div className="flex items-center justify-between h-20">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600 p-[2px] shadow-lg">
                 <div className="w-full h-full rounded-xl bg-white dark:bg-gray-900 flex items-center justify-center overflow-hidden p-0.5">
                   <img src="/usg-logo.png" alt="USG" className="w-full h-full object-cover rounded-lg" />
                 </div>
               </div>
               <div>
-                <div className="font-bold text-base text-gray-900 dark:text-white tracking-tight">U-EventTrack</div>
-                <div className="text-[9px] text-gray-700 dark:text-gray-400 font-medium tracking-wide">MinSU BONGABONG</div>
+                <div className="font-bold text-lg text-gray-900 dark:text-white tracking-tight">U-EventTrack</div>
+                <div className="text-[10px] text-gray-700 dark:text-gray-400 font-medium tracking-wide">MinSU BONGABONG</div>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export default function HomePage() {
       </nav>
 
       {/* Announcement Banner */}
-      <div className="pt-20 px-4 lg:px-6">
+      <div className="pt-24 px-4 lg:px-6">
         <div className="max-w-7xl mx-auto">
           <AnnouncementBanner />
         </div>
@@ -162,8 +162,8 @@ export default function HomePage() {
         <div className="max-w-[1400px] mx-auto relative">
           <div className="grid lg:grid-cols-[auto_1fr] gap-8 items-center">
             {/* Left Side - Logo and Content */}
-            <div className="flex flex-col items-center lg:items-start space-y-6 max-w-[450px] mx-auto lg:mx-0">
-              {/* Logo Display - Centered on mobile, left on desktop */}
+            <div className="flex flex-col items-center space-y-6 max-w-[450px] mx-auto">
+              {/* Logo Display - Centered */}
               <div className="w-[220px] h-[220px] lg:w-[260px] lg:h-[260px] rounded-full bg-gradient-to-br from-green-600 via-emerald-600 to-teal-700 p-2.5 shadow-2xl">
                 <div className="w-full h-full rounded-full bg-white dark:bg-gray-900 flex items-center justify-center overflow-hidden p-5">
                   <img 
@@ -175,7 +175,7 @@ export default function HomePage() {
               </div>
 
               {/* Content Below Logo */}
-              <div className="text-center lg:text-left space-y-4 w-full">
+              <div className="text-center space-y-4 w-full">
                 {/* Headline */}
                 <h1 className="font-display text-4xl lg:text-5xl font-semibold text-gray-900 dark:text-white leading-tight tracking-tight">
                   <span className="bg-gradient-to-r from-green-600 via-emerald-500 to-teal-600 dark:from-green-400 dark:via-emerald-400 dark:to-teal-400 bg-clip-text text-transparent">
@@ -192,17 +192,17 @@ export default function HomePage() {
                 </p>
 
                 {/* CTA Buttons */}
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 items-center">
                   <button 
                     onClick={() => setLoginOpen(true)}
-                    className="group px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-bold rounded-xl hover:bg-gray-800 dark:hover:bg-gray-100 transition-all shadow-xl hover:shadow-2xl hover:scale-105 flex items-center justify-center gap-2"
+                    className="group px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-bold rounded-xl hover:bg-gray-800 dark:hover:bg-gray-100 transition-all shadow-xl hover:shadow-2xl hover:scale-105 flex items-center justify-center gap-2 w-full max-w-xs"
                   >
                     Sign In with Email
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </button>
 
-                  <div className="px-5 py-2.5 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800 rounded-xl">
-                    <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 text-center lg:text-left">
+                  <div className="px-5 py-2.5 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800 rounded-xl w-full max-w-xs">
+                    <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 text-center">
                       <span className="text-green-600 dark:text-green-400">Students:</span> Download the mobile app to register
                     </p>
                   </div>
