@@ -8,7 +8,7 @@ Seeds 150 realistic student records with Filipino names and MinSU courses.
 **Features:**
 - ✅ 150 student records
 - ✅ Realistic Filipino first and last names
-- ✅ 10 courses (BSIT, BSCS, BSBA, BEED, BSED, BSA, BSAB, BSCrim, BSHM, BSN)
+- ✅ **50+ programs across 10 colleges** at MinSU-Bongabong
 - ✅ Year levels 1-4
 - ✅ Student IDs in format: YYYY-XXXXX
 - ✅ MinSU email addresses (@minsu.edu.ph)
@@ -69,17 +69,65 @@ php artisan db:seed --class=StudentsSeeder --force
 ]
 ```
 
-### Courses Included
-1. **BSIT** - Bachelor of Science in Information Technology
-2. **BSCS** - Bachelor of Science in Computer Science
-3. **BSBA** - Bachelor of Science in Business Administration
-4. **BEED** - Bachelor of Elementary Education
-5. **BSED** - Bachelor of Secondary Education
-6. **BSA** - Bachelor of Science in Agriculture
-7. **BSAB** - Bachelor of Science in Agribusiness
-8. **BSCrim** - Bachelor of Science in Criminology
-9. **BSHM** - Bachelor of Science in Hospitality Management
-10. **BSN** - Bachelor of Science in Nursing
+### Programs Included (50+ Programs across 10 Colleges)
+
+#### 1. College of Teacher Education (CTE)
+- BSED-English, BSED-Math, BSED-Science, BSED-Filipino, BSED-Social Studies
+- BEED (Elementary Education)
+- BPEd (Physical Education)
+
+#### 2. College of Agriculture (CA)
+- BSA (Agriculture)
+- BSAB (Agribusiness)
+- BSF (Forestry)
+- BSFT (Food Technology)
+
+#### 3. College of Arts and Sciences (CAS)
+- BS Biology, BS Chemistry, BS Mathematics, BS Physics
+- AB English, AB Filipino, AB Political Science, AB Psychology
+
+#### 4. College of Engineering and Technology (CET)
+- BSIT (Information Technology)
+- BSCS (Computer Science)
+- BSCpE (Computer Engineering)
+- BSEE (Electrical Engineering)
+- BSCE (Civil Engineering)
+- BSArch (Architecture)
+
+#### 5. College of Business and Management (CBM)
+- BSBA-FM (Financial Management)
+- BSBA-HRM (Human Resource Management)
+- BSBA-MM (Marketing Management)
+- BSBA-OM (Operations Management)
+- BSA-Accountancy
+- BSAIS (Accounting Information Systems)
+
+#### 6. College of Hospitality and Tourism Management (CHTM)
+- BSHM (Hospitality Management)
+- BSTM (Tourism Management)
+- BSHRM (Hotel and Restaurant Management)
+
+#### 7. College of Nursing (CN)
+- BSN (Nursing)
+- BSM (Midwifery)
+
+#### 8. College of Criminology (CC)
+- BSCrim (Criminology)
+- BSForensic (Forensic Science)
+
+#### 9. College of Fisheries (CF)
+- BSFi (Fisheries)
+- BSFi-Aquaculture
+
+#### 10. College of Veterinary Medicine (CVM)
+- DVM (Doctor of Veterinary Medicine)
+- BS Animal Science
+
+#### 11. College of Industrial Technology (CIT)
+- BIT-Automotive
+- BIT-Electrical
+- BIT-Electronics
+- BIT-Mechanical
 
 ### Student ID Format
 - Format: `YYYY-XXXXX`
@@ -134,14 +182,14 @@ for ($i = 1; $i <= 150; $i++) {
 }
 ```
 
-### Add More Courses
+### Add More Programs
 Edit `StudentsSeeder.php`:
 ```php
 // Line ~17
-$courses = [
+$programs = [
     'BSIT',
     'BSCS',
-    'YOUR_NEW_COURSE', // Add here
+    'YOUR_NEW_PROGRAM', // Add here
 ];
 ```
 
@@ -219,11 +267,12 @@ php artisan tinker
 # Should return ~135
 ```
 
-### Check Courses Distribution
+### Check Programs Distribution
 ```bash
 php artisan tinker
 >>> \App\Models\Student::select('course', \DB::raw('count(*) as total'))
     ->groupBy('course')
+    ->orderBy('total', 'desc')
     ->get();
 ```
 
