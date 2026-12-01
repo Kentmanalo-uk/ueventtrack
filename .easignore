@@ -1,0 +1,7 @@
+# Exclude everything in parent directory except USG_app
+backend/
+frontend/
+.git/
+node_modules/
+apk/
+*.md
