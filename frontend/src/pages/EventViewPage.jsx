@@ -1,9 +1,10 @@
 ﻿import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getEvent, deleteEvent } from '../api/eventApi';
-import { downloadEventPDF, downloadEventExcel } from '../api/reportApi';
+import { downloadEventExcel } from '../api/reportApi';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { toast } from 'react-toastify';
+import { Download } from 'lucide-react';
 
 export default function EventViewPage() {
   const { id } = useParams();
@@ -26,22 +27,12 @@ export default function EventViewPage() {
     }
   };
 
-  const handleDownloadPDF = async () => {
-    try {
-      await downloadEventPDF(id);
-      toast.success('PDF report downloaded!');
-    } catch (error) {
-      toast.error('Failed to download PDF report');
-      console.error('PDF download error:', error);
-    }
-  };
-
   const handleDownloadExcel = async () => {
     try {
       await downloadEventExcel(id);
-      toast.success('Excel report downloaded!');
+      toast.success('Report downloaded successfully!');
     } catch (error) {
-      toast.error('Failed to download Excel report');
+      toast.error('Failed to download report');
       console.error('Excel download error:', error);
     }
   };
@@ -73,22 +64,11 @@ export default function EventViewPage() {
             Analytics
           </Link>
           <button 
-            onClick={handleDownloadPDF}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-            </svg>
-            PDF
-          </button>
-          <button 
             onClick={handleDownloadExcel}
             className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center gap-2"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Excel
+            <Download className="w-4 h-4" />
+            Download Report
           </button>
           <Link to={`/events/${id}/edit`} className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">Edit</Link>
           <button onClick={handleDelete} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Delete</button>

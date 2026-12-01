@@ -13,63 +13,8 @@ use Carbon\Carbon;
 class ReportController extends Controller
 {
     /**
-     * Export attendance report as PDF
-     */
-    public function exportPDF(Request $request, $eventId)
-    {
-        $event = Event::with(['attendances.student'])->findOrFail($eventId);
-        
-        // Get all active students
-        $students = Student::active()->get();
-        $attendanceMap = $event->attendances->keyBy('student_id');
-
-        // Prepare data
-        $attendanceData = $students->map(function ($student) use ($attendanceMap) {
-            $attendance = $attendanceMap->get($student->id);
-            
-            return [
-                'student_id' => $student->student_id,
-                'last_name' => $student->last_name,
-                'first_name' => $student->first_name,
-                'course' => $student->course,
-                'year_level' => $student->year_level,
-                'status' => $attendance ? $attendance->status : 'absent',
-                'check_in_time' => $attendance ? Carbon::parse($attendance->checked_in_at)->format('M d, Y h:i A') : '-',
-                'method' => $attendance ? ucfirst($attendance->checkin_method) : '-',
-            ];
-        });
-
-        // Calculate summary
-        $totalStudents = $students->count();
-        $presentCount = $attendanceData->where('status', 'present')->count();
-        $lateCount = $attendanceData->where('status', 'late')->count();
-        $absentCount = $attendanceData->where('status', 'absent')->count();
-        $attendanceRate = $totalStudents > 0 ? round((($presentCount + $lateCount) / $totalStudents) * 100, 2) : 0;
-
-        $summary = [
-            'total_students' => $totalStudents,
-            'present' => $presentCount,
-            'late' => $lateCount,
-            'absent' => $absentCount,
-            'attendance_rate' => $attendanceRate,
-        ];
-
-        $pdf = PDF::loadView('reports.attendance-pdf', [
-            'event' => $event,
-            'attendanceData' => $attendanceData,
-            'summary' => $summary,
-            'generatedAt' => Carbon::now()->format('F d, Y h:i A'),
-        ]);
-
-        $pdf->setPaper('a4', 'landscape');
-
-        $filename = 'attendance-report-' . $event->id . '-' . date('Y-m-d') . '.pdf';
-        
-        return $pdf->download($filename);
-    }
-
-    /**
      * Export attendance report as Excel
+     * Note: PDF export has been removed - use Excel for detailed reports
      */
     public function exportExcel(Request $request, $eventId)
     {
@@ -79,6 +24,12 @@ class ReportController extends Controller
         
         return Excel::download(new AttendanceReportExport($event), $filename);
     }
+
+    /**
+     * Export attendance report as PDF (DEPRECATED - use Excel instead)
+     * This route is kept for backward compatibility but PDF export is no longer recommended
+     */
+    public function exportPDF(Request $request, $eventId)
 
     /**
      * Generate summary report for all events

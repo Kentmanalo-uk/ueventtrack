@@ -1,21 +1,17 @@
 ﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
 import { Mail, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
-import { FcGoogle } from 'react-icons/fc';
 import Modal from './Modal';
-import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://ueventtrack.online/api';
 
 export default function LoginModal({ open, onClose }) {
   const [form, setForm] = useState({ email: '', password: '', remember: false });
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
-  const { login, setUser, setToken } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -32,61 +28,6 @@ export default function LoginModal({ open, onClose }) {
       setLoading(false);
     }
   };
-
-  const handleGoogleSuccess = async (tokenResponse) => {
-    setGoogleLoading(true);
-    try {
-      // Get user info from Google
-      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-      });
-      const userInfo = await userInfoResponse.json();
-
-      // Send to backend
-      const response = await fetch(`${API_URL}/auth/google/callback`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          email: userInfo.email,
-          name: userInfo.name,
-          googleId: userInfo.sub,
-          avatar: userInfo.picture,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.token) {
-        // Store token and user data
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setToken(data.token);
-        setUser(data.user);
-        
-        toast.success(`Welcome, ${data.user.name}!`);
-        onClose();
-        navigate(data.user.role === 'student' ? '/student-dashboard' : '/dashboard');
-      } else {
-        toast.error(data.message || 'Google Sign-In failed');
-      }
-    } catch (err) {
-      console.error('Google Sign-In error:', err);
-      toast.error('Google Sign-In failed');
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
-
-  const googleLogin = useGoogleLogin({
-    onSuccess: handleGoogleSuccess,
-    onError: () => {
-      toast.error('Google Sign-In was cancelled or failed');
-      setGoogleLoading(false);
-    },
-  });
 
   return (
     <Modal open={open} onClose={onClose}>
@@ -170,26 +111,6 @@ export default function LoginModal({ open, onClose }) {
               </span>
             </div>
           </div>
-
-          {/* Google Sign-In Button */}
-          <button 
-            type="button"
-            onClick={() => googleLogin()}
-            disabled={googleLoading || loading}
-            className="w-full py-2.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all border-2 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 flex items-center justify-center gap-2 shadow-sm"
-          >
-            {googleLoading ? (
-              <>
-                <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-gray-600 dark:border-t-gray-300 rounded-full animate-spin" />
-                Signing in with Google...
-              </>
-            ) : (
-              <>
-                <FcGoogle className="w-5 h-5" />
-                Sign in with Google
-              </>
-            )}
-          </button>
         </form>
 
         <div className="mt-5 pt-5 border-t-2 border-gray-200 dark:border-gray-700">

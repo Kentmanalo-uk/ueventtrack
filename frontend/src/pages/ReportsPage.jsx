@@ -1,9 +1,9 @@
 ﻿import { useState, useEffect } from 'react';
 import { getReports } from '../api/attendanceApi';
-import { downloadSummaryPDF } from '../api/reportApi';
 import { toast } from 'react-toastify';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, AreaChart, Area } from 'recharts';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { Download } from 'lucide-react';
 const ChartTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
@@ -69,20 +69,6 @@ export default function ReportsPage() {
         {data && (
           <>
           <button
-            onClick={async () => {
-              try {
-                await downloadSummaryPDF();
-                toast.success('Summary PDF downloaded!');
-              } catch (error) {
-                toast.error('Failed to download PDF');
-              }
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-            Export PDF
-          </button>
-          <button
             onClick={() => {
               const headers = ['Event', 'Attendees'];
               const lines = (data.perEvent || []).map(r =>
@@ -94,10 +80,10 @@ export default function ReportsPage() {
               a.href = url; a.download = `report_${period}.csv`; a.click();
               URL.revokeObjectURL(url);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/30 hover:bg-green-100 dark:hover:bg-green-900/50 border border-green-200 dark:border-green-800 rounded-lg transition-colors"
+            className="flex items-center gap-2 px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-lg hover:shadow-xl"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-            Export CSV
+            <Download className="w-4 h-4" />
+            Download Report
           </button>
           </>
         )}

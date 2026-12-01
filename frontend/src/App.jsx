@@ -1,6 +1,5 @@
 ﻿import { Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -31,13 +30,9 @@ import EventEditPage from './pages/EventEditPage';
 import OfficerRegisterPage from './pages/OfficerRegisterPage';
 import OfficerRegisterSuccessPage from './pages/OfficerRegisterSuccessPage';
 import OfficerRegistrationsPage from './pages/OfficerRegistrationsPage';
-import GoogleCallbackPage from './pages/GoogleCallbackPage';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '698527452653-b6vnphcdkl4vaj0sftfk6uivlrj1vqd4.apps.googleusercontent.com';
 
 export default function App() {
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <BrowserRouter>
         <ThemeProvider>
           <AuthProvider>
@@ -47,7 +42,6 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/officer-register" element={<OfficerRegisterPage />} />
                 <Route path="/officer-register-success" element={<OfficerRegisterSuccessPage />} />
-                <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
                 {/* Officer/Admin routes */}
                 <Route element={
@@ -88,7 +82,6 @@ export default function App() {
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
-  </GoogleOAuthProvider>
   );
 }
 

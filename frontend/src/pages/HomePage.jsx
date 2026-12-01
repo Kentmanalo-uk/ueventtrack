@@ -1,8 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGoogleLogin } from '@react-oauth/google';
 import { Calendar, LogIn, ArrowRight, Check, Users, Smartphone, QrCode, Eye, BarChart2, ChevronRight, Sparkles, ChevronLeft } from 'lucide-react';
-import { FcGoogle } from 'react-icons/fc';
 import { toast } from 'react-toastify';
 import LoginModal from '../components/LoginModal';
 import AnnouncementBanner from '../components/AnnouncementBanner';
@@ -48,8 +46,6 @@ export default function HomePage() {
   const [announcements, setAnnouncements] = useState(FALLBACK_ANNOUNCEMENTS);
   const [annIdx, setAnnIdx] = useState(0);
   const [carouselIndex, setCarouselIndex] = useState(0);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const { setUser, setToken } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -86,60 +82,6 @@ export default function HomePage() {
     setCarouselIndex(index);
   };
 
-  const handleGoogleSuccess = async (tokenResponse) => {
-    setGoogleLoading(true);
-    try {
-      // Get user info from Google
-      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-      });
-      const userInfo = await userInfoResponse.json();
-
-      // Send to backend using the configured API client
-      const response = await fetch(`${API_URL}/auth/google/callback`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          email: userInfo.email,
-          name: userInfo.name,
-          googleId: userInfo.sub,
-          avatar: userInfo.picture,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.token) {
-        // Store token and user data
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setToken(data.token);
-        setUser(data.user);
-        
-        toast.success(`Welcome, ${data.user.name}!`);
-        navigate(data.user.role === 'student' ? '/student-dashboard' : '/dashboard');
-      } else {
-        toast.error(data.message || 'Google Sign-In failed');
-      }
-    } catch (err) {
-      console.error('Google Sign-In error:', err);
-      toast.error(err.response?.data?.message || err.message || 'Google Sign-In failed');
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
-
-  const googleLogin = useGoogleLogin({
-    onSuccess: handleGoogleSuccess,
-    onError: () => {
-      toast.error('Google Sign-In was cancelled or failed');
-      setGoogleLoading(false);
-    },
-  });
-
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
       {/* Custom Fonts */}
@@ -168,7 +110,7 @@ export default function HomePage() {
             </div>
             <div className="flex items-center gap-3">
               <a 
-                href="https://expo.dev/artifacts/eas/V2wCvj_1KRn4R1M6eyUIoyDCwAb06dpCfPPYSY-cJ8c.apk"
+                href="https://builds.expo.dev/61a2ebb7-769f-40e2-8431-ccca11b74e7b/uevent-2.0.0-preview.apk"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white text-xs font-bold rounded-full transition-all shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
@@ -241,25 +183,6 @@ export default function HomePage() {
                   >
                     Sign In with Email
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-                  
-                  {/* Google Sign-In Button */}
-                  <button 
-                    onClick={() => googleLogin()}
-                    disabled={googleLoading}
-                    className="group px-6 py-3 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm font-bold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all shadow-xl hover:shadow-2xl hover:scale-105 flex items-center justify-center gap-2 border-2 border-gray-200 dark:border-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {googleLoading ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-gray-600 dark:border-t-gray-300 rounded-full animate-spin" />
-                        Signing in...
-                      </>
-                    ) : (
-                      <>
-                        <FcGoogle className="w-5 h-5" />
-                        Sign In with Google
-                      </>
-                    )}
                   </button>
 
                   <div className="px-5 py-2.5 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800 rounded-xl">
@@ -480,7 +403,7 @@ export default function HomePage() {
                 {/* CTA Button */}
                 <div className="pt-4">
                   <a 
-                    href="https://expo.dev/artifacts/eas/V2wCvj_1KRn4R1M6eyUIoyDCwAb06dpCfPPYSY-cJ8c.apk"
+                    href="https://builds.expo.dev/61a2ebb7-769f-40e2-8431-ccca11b74e7b/uevent-2.0.0-preview.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105"
@@ -555,23 +478,6 @@ export default function HomePage() {
             >
               Sign In with Email
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </button>
-            <button
-              onClick={() => googleLogin()}
-              disabled={googleLoading}
-              className="group w-full sm:w-auto px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white text-lg font-bold rounded-2xl transition-all shadow-2xl hover:scale-105 flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-700"
-            >
-              {googleLoading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-gray-400 border-t-white rounded-full animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  <FcGoogle className="w-6 h-6" />
-                  Sign In with Google
-                </>
-              )}
             </button>
           </div>
         </div>

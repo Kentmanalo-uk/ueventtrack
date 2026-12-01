@@ -1,46 +1,86 @@
 # EAS Build Ignore File
 # Files and directories to exclude from the EAS build upload
 
-# Backend folder (not needed for mobile app build)
-../backend
-../backend/**
-**/backend
-**/backend/**
+# IMPORTANT: EAS scans from parent directory on Windows
+# We need to exclude backend and frontend folders
 
-# Frontend folder (not needed for mobile app build)
-../frontend
+# Backend folder (Laravel - not needed for mobile app)
+backend/
+backend/**
+../backend/
+../backend/**
+
+# Frontend folder (React web - not needed for mobile app)
+frontend/
+frontend/**
+../frontend/
 ../frontend/**
-**/frontend
-**/frontend/**
+
+# APK output folder
+apk/
+apk/**
+../apk/
+../apk/**
 
 # Node modules
+node_modules/
 node_modules/**
+**/node_modules/
+**/node_modules/**
 
 # Git
+.git/
 .git/**
+../.git/
 ../.git/**
+**/.git/
+**/.git/**
 
 # IDE
-.vscode/**
-.idea/**
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # OS files
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Logs
 *.log
+logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
 # Build artifacts
 *.apk
 *.aab
 *.ipa
+build/
+dist/
 
 # Temporary files
 *.tmp
 *.temp
-.tmp/**
-.temp/**
+.tmp/
+.temp/
+tmp/
+temp/
+
+# Environment files (for security)
+.env
+.env.local
+.env.*.local
+
+# Lock files (not needed for build)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Cache
+.cache/
+.expo/
+.expo-shared/

@@ -20,12 +20,12 @@ Route::post('/register-student', [AuthController::class, 'registerStudent']);
 Route::get('/announcements/public', [AnnouncementController::class, 'public']);
 Route::get('/events/public', [EventController::class, 'publicUpcoming']); // Public upcoming events for landing page
 
-// Google OAuth routes (no CSRF required for callbacks)
-Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'getGoogleAuthUrl']);
-Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback']);
-Route::post('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']); // Web - creates officers
-Route::post('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']); // Web - creates officers
-Route::post('/auth/google/mobile', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileAppGoogleSignIn']); // Mobile App - creates students
+// Google OAuth routes - DISABLED
+// Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'getGoogleAuthUrl']);
+// Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback']);
+// Route::post('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']); // Web - creates officers
+// Route::post('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileGoogleSignIn']); // Web - creates officers
+// Route::post('/auth/google/mobile', [\App\Http\Controllers\GoogleAuthController::class, 'handleMobileAppGoogleSignIn']); // Mobile App - creates students
 
 // Officer registration (public)
 Route::post('/officer/register', [\App\Http\Controllers\OfficerRegistrationController::class, 'register']);

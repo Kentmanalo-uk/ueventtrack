@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getEventAnalytics } from '../api/eventApi';
-import { downloadEventPDF, downloadEventExcel } from '../api/reportApi';
-import { ArrowLeft, Users, Clock, TrendingUp, BarChart3, AlertCircle } from 'lucide-react';
+import { downloadEventExcel } from '../api/reportApi';
+import { ArrowLeft, Users, Clock, TrendingUp, BarChart3, AlertCircle, Download, Filter } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Doughnut, Pie, Bar, Line } from 'react-chartjs-2';
 import {
@@ -36,6 +36,8 @@ export default function EventAnalyticsPage() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [courseFilter, setCourseFilter] = useState('all');
 
   useEffect(() => {
     loadAnalytics();
@@ -54,22 +56,12 @@ export default function EventAnalyticsPage() {
     }
   };
 
-  const handleDownloadPDF = async () => {
-    try {
-      await downloadEventPDF(id);
-      toast.success('PDF report downloaded!');
-    } catch (error) {
-      toast.error('Failed to download PDF report');
-      console.error('PDF download error:', error);
-    }
-  };
-
   const handleDownloadExcel = async () => {
     try {
       await downloadEventExcel(id);
-      toast.success('Excel report downloaded!');
+      toast.success('Report downloaded successfully!');
     } catch (error) {
-      toast.error('Failed to download Excel report');
+      toast.error('Failed to download report');
       console.error('Excel download error:', error);
     }
   };
@@ -206,27 +198,62 @@ export default function EventAnalyticsPage() {
                   </span>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={handleDownloadPDF}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2 text-sm font-semibold"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  Download PDF
-                </button>
+              <div className="flex gap-3">
                 <button
                   onClick={handleDownloadExcel}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center gap-2 text-sm font-semibold"
+                  className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl flex items-center gap-2 font-semibold shadow-lg hover:shadow-xl transition-all"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  Download Excel
+                  <Download className="w-5 h-5" />
+                  Download Report
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Filter className="w-5 h-5 text-gray-600" />
+              <span className="font-semibold text-gray-700">Filters:</span>
+            </div>
+            
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-700 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            >
+              <option value="all">All Status</option>
+              <option value="present">Present</option>
+              <option value="late">Late</option>
+              <option value="absent">Absent</option>
+            </select>
+
+            <select
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-700 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            >
+              <option value="all">All Courses</option>
+              {course_breakdown.map(course => (
+                <option key={course.course} value={course.course}>
+                  {course.course}
+                </option>
+              ))}
+            </select>
+
+            {(statusFilter !== 'all' || courseFilter !== 'all') && (
+              <button
+                onClick={() => {
+                  setStatusFilter('all');
+                  setCourseFilter('all');
+                }}
+                className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 font-medium"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
         </div>
 

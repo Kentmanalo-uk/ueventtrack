@@ -8,9 +8,6 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
-// Temporarily disabled - requires app rebuild with native modules
-import * as WebBrowser from 'expo-web-browser';
-import * as AuthSession from 'expo-auth-session';
 import { createStyles } from './styles';
 import EventDetailsModal from './src/components/EventDetailsModal';
 import BarcodeScanner from './src/components/BarcodeScanner';
@@ -18,12 +15,6 @@ import FaceEnrollment from './src/components/FaceEnrollment';
 import { useTheme } from './src/context/ThemeContext';
 
 const API_URL = 'https://ueventtrack.online/api';
-
-// Enable Google OAuth for APK build
-const GOOGLE_OAUTH_ENABLED = true;
-
-// Initialize WebBrowser for Google OAuth
-WebBrowser.maybeCompleteAuthSession();
 
 // Configure axios timeout
 axios.defaults.timeout = 10000; // 10 seconds timeout
@@ -598,29 +589,6 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Google OAuth configuration
-  const discovery = AuthSession.useAutoDiscovery('https://accounts.google.com');
-  
-  // Use Expo's auth proxy - handles redirect URI automatically
-  const redirectUri = AuthSession.makeRedirectUri({
-    useProxy: true,
-  });
-
-  const [request, response, promptAsync] = AuthSession.useAuthRequest(
-    {
-      clientId: '1030695005918-aaav99eu0h5mtmo6vpna0gbrtlf42m95.apps.googleusercontent.com', // Web Client ID
-      scopes: ['openid', 'profile', 'email'],
-      redirectUri,
-    },
-    discovery
-  );
-
-  // Log redirect URI for debugging
-  useEffect(() => {
-    console.log('Google OAuth Redirect URI:', redirectUri);
-    console.log('Request:', request);
-  }, [redirectUri, request]);
-
   // Animate dropdown menu
   useEffect(() => {
     Animated.timing(dropdownAnimation, {
@@ -629,60 +597,6 @@ export default function App() {
       useNativeDriver: true,
     }).start();
   }, [showProfileMenu]);
-
-  // Handle Google Sign-In response
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const { authentication} = response;
-      handleGoogleSignInSuccess(authentication.accessToken, authentication.idToken);
-    }
-  }, [response]);
-
-  const handleGoogleSignInSuccess = async (accessToken, idToken) => {
-    try {
-      setLoading(true);
-      
-      // Get user info from Google
-      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const userInfo = await userInfoResponse.json();
-
-      // Send to backend for authentication
-      const response = await axios.post(`${API_URL}/auth/google/mobile`, {
-        email: userInfo.email,
-        name: userInfo.name,
-        googleId: userInfo.sub,
-        avatar: userInfo.picture,
-      });
-
-      if (response.data.token) {
-        const { token: authToken, user: userData } = response.data;
-        setToken(authToken);
-        setUser(userData);
-        await AsyncStorage.setItem('token', authToken);
-        await AsyncStorage.setItem('user', JSON.stringify(userData));
-        axios.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
-        Alert.alert('Success', `Welcome, ${userData.first_name || userData.name}!`);
-      } else {
-        Alert.alert('Error', response.data.message || 'Google Sign-In failed');
-      }
-    } catch (error) {
-      console.log('Google Sign-In error:', error);
-      Alert.alert('Error', error.response?.data?.message || 'Failed to sign in with Google. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    try {
-      await promptAsync();
-    } catch (error) {
-      console.log('Google Sign-In error:', error);
-      Alert.alert('Error', 'Failed to initiate Google Sign-In');
-    }
-  };
 
   // Calculate correct event status based on current date/time
   const calculateEventStatus = (event) => {
@@ -2035,27 +1949,6 @@ export default function App() {
 
             {/* Action Buttons */}
             <View style={styles.landingActions}>
-              {/* Google Sign-In Button - Temporarily Hidden */}
-              {GOOGLE_OAUTH_ENABLED && (
-              <TouchableOpacity 
-                style={styles.landingGoogleButton}
-                onPress={handleGoogleSignIn}
-                disabled={loading || !request}
-              >
-                {loading ? (
-                  <>
-                    <ActivityIndicator size="small" color="#000" />
-                    <Text style={styles.landingGoogleButtonText}>Signing in...</Text>
-                  </>
-                ) : (
-                  <>
-                    <Ionicons name="logo-google" size={20} color="#000" />
-                    <Text style={styles.landingGoogleButtonText}>Sign up with Google</Text>
-                  </>
-                )}
-              </TouchableOpacity>
-              )}
-
               <TouchableOpacity 
                 style={styles.landingSignUpButton}
                 onPress={() => setShowRegisterModal(true)}
