@@ -162,8 +162,8 @@ export default function HomePage() {
         <div className="max-w-[1400px] mx-auto relative">
           <div className="grid lg:grid-cols-[auto_1fr] gap-8 items-center">
             {/* Left Side - Logo and Content */}
-            <div className="flex flex-col items-center lg:items-start space-y-6 max-w-[450px]">
-              {/* Logo Display - Smaller */}
+            <div className="flex flex-col items-center lg:items-start space-y-6 max-w-[450px] mx-auto lg:mx-0">
+              {/* Logo Display - Centered on mobile, left on desktop */}
               <div className="w-[220px] h-[220px] lg:w-[260px] lg:h-[260px] rounded-full bg-gradient-to-br from-green-600 via-emerald-600 to-teal-700 p-2.5 shadow-2xl">
                 <div className="w-full h-full rounded-full bg-white dark:bg-gray-900 flex items-center justify-center overflow-hidden p-5">
                   <img 
