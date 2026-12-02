@@ -30,6 +30,12 @@ class ReportController extends Controller
      * This route is kept for backward compatibility but PDF export is no longer recommended
      */
     public function exportPDF(Request $request, $eventId)
+    {
+        return response()->json([
+            'message' => 'PDF export is deprecated. Please use Excel export instead.',
+            'error' => 'DEPRECATED_ENDPOINT'
+        ], 410);
+    }
 
     /**
      * Generate summary report for all events
