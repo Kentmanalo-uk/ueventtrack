@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
 import * as ImagePicker from 'expo-image-picker';
 import { createStyles } from './styles';
 import EventDetailsModal from './src/components/EventDetailsModal';
@@ -18,6 +19,60 @@ const API_URL = 'https://ueventtrack.online/api';
 
 // Configure axios timeout
 axios.defaults.timeout = 10000; // 10 seconds timeout
+
+// Background location task name
+const LOCATION_TASK_NAME = 'background-location-task';
+
+// Define background location task
+TaskManager.defineTask(LOCATION_TASK_NAME, async ({ data, error }) => {
+  if (error) {
+    console.error('Background location error:', error);
+    return;
+  }
+
+  if (data) {
+    const { locations } = data;
+    const location = locations[0];
+    
+    try {
+      // Get stored token and event ID
+      const token = await AsyncStorage.getItem('token');
+      const eventId = await AsyncStorage.getItem('current_event_id');
+      
+      if (!token || !eventId) {
+        console.log('No token or event ID, stopping tracking');
+        await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+        return;
+      }
+
+      // Send location update to server
+      const response = await axios.post(
+        `${API_URL}/presence/auto-update`,
+        {
+          event_id: parseInt(eventId),
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      console.log('Location update sent:', response.data);
+
+      // If server says stop tracking, stop the task
+      if (response.data.should_stop_tracking) {
+        await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+        await AsyncStorage.removeItem('current_event_id');
+        console.log('Tracking stopped by server');
+      }
+    } catch (err) {
+      console.error('Failed to send location:', err);
+    }
+  }
+});
 
 // Announcement slides with LOCAL images (mobile-optimized 1080x608)
 const ANNOUNCEMENT_SLIDES = [
@@ -847,7 +902,7 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     Alert.alert(
       'Logout',
       'Are you sure you want to logout?',
@@ -859,7 +914,10 @@ export default function App() {
         {
           text: 'Logout',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
+            // Stop background tracking before logout
+            await stopBackgroundLocationTracking();
+            
             setToken(null);
             setUser(null);
             setDashboardData(null);
@@ -1204,9 +1262,12 @@ export default function App() {
       if (response.data.attendance) {
         const status = response.data.status === 'late' ? '(Late)' : '';
         
+        // Start background location tracking
+        await startBackgroundLocationTracking(eventId);
+        
         Alert.alert(
           'Check-in Successful!',
-          `You have been checked in ${status}`,
+          `You have been checked in ${status}\n\n📍 Automatic attendance tracking is now active. Keep the app running in the background.`,
           [
             {
               text: 'OK',
@@ -1226,6 +1287,110 @@ export default function App() {
       Alert.alert('Check-in Failed', message);
     }
   };
+
+  // Start background location tracking
+  const startBackgroundLocationTracking = async (eventId) => {
+    try {
+      // Request location permissions
+      const { status: foregroundStatus } = await Location.requestForegroundPermissionsAsync();
+      
+      if (foregroundStatus !== 'granted') {
+        Alert.alert(
+          'Location Permission Required',
+          'Please enable location services to track your attendance automatically.'
+        );
+        return;
+      }
+
+      const { status: backgroundStatus } = await Location.requestBackgroundPermissionsAsync();
+      
+      if (backgroundStatus !== 'granted') {
+        Alert.alert(
+          'Background Location Required',
+          'For automatic attendance tracking, please enable "Allow all the time" in location settings.'
+        );
+        return;
+      }
+
+      // Store current event ID
+      await AsyncStorage.setItem('current_event_id', eventId.toString());
+      
+      // Check if already tracking
+      const isTracking = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+      if (isTracking) {
+        console.log('Already tracking location');
+        return;
+      }
+
+      // Start background location updates
+      await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: 10 * 60 * 1000, // 10 minutes
+        distanceInterval: 0,
+        showsBackgroundLocationIndicator: true,
+        foregroundService: {
+          notificationTitle: 'U-EventTrack',
+          notificationBody: '📍 Tracking your attendance at the event',
+          notificationColor: '#10b981',
+        },
+      });
+      
+      console.log('Background tracking started for event:', eventId);
+    } catch (error) {
+      console.error('Failed to start tracking:', error);
+    }
+  };
+
+  // Stop background location tracking
+  const stopBackgroundLocationTracking = async () => {
+    try {
+      const isTracking = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+      
+      if (isTracking) {
+        await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+        await AsyncStorage.removeItem('current_event_id');
+        console.log('Background tracking stopped');
+      }
+    } catch (error) {
+      console.error('Failed to stop tracking:', error);
+    }
+  };
+
+  // Check for active tracking on app start
+  useEffect(() => {
+    const checkActiveTracking = async () => {
+      try {
+        const eventId = await AsyncStorage.getItem('current_event_id');
+        
+        if (eventId && token) {
+          // Check if still checked in to this event
+          const response = await axios.get(`${API_URL}/presence/my-status`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          
+          if (response.data.has_active_attendance) {
+            // Resume tracking if not already running
+            const isTracking = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+            
+            if (!isTracking) {
+              console.log('Resuming background tracking');
+              await startBackgroundLocationTracking(parseInt(eventId));
+            }
+          } else {
+            // No active attendance, clear stored event
+            await AsyncStorage.removeItem('current_event_id');
+            await stopBackgroundLocationTracking();
+          }
+        }
+      } catch (error) {
+        console.error('Error checking active tracking:', error);
+      }
+    };
+
+    if (token) {
+      checkActiveTracking();
+    }
+  }, [token]);
 
   const current = announcements.length > 0 && announcements[annIdx] 
     ? announcements[annIdx] 
