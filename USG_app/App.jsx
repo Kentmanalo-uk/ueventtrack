@@ -1283,8 +1283,28 @@ export default function App() {
       }
     } catch (error) {
       console.log('Check-in error:', error);
-      const message = error.response?.data?.message || 'Failed to check in. Please try again.';
-      Alert.alert('Check-in Failed', message);
+      console.log('Error response:', error.response?.data);
+      
+      // Handle specific error types
+      if (error.response?.data?.error === 'EVENT_NOT_FOUND') {
+        Alert.alert(
+          'Event Not Found', 
+          `The scanned event (ID: ${error.response.data.event_id_scanned}) does not exist.\n\nPlease scan a valid barcode from the event organizer.`
+        );
+      } else if (error.response?.data?.error === 'ALREADY_CHECKED_IN') {
+        Alert.alert(
+          'Already Checked In',
+          error.response.data.message
+        );
+      } else if (error.response?.data?.error === 'STUDENT_NOT_FOUND') {
+        Alert.alert(
+          'Student Not Found',
+          'Your student record was not found. Please contact the administrator.'
+        );
+      } else {
+        const message = error.response?.data?.message || 'Failed to check in. Please try again.';
+        Alert.alert('Check-in Failed', message);
+      }
     }
   };
 

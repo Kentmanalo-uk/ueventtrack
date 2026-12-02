@@ -14,6 +14,22 @@ class AttendanceController extends Controller
 {
     public function processCheckin(Request $request): JsonResponse
     {
+        // First, check if the event exists before validation
+        $eventId = $request->event_id;
+        
+        if (!$eventId || !Event::where('id', $eventId)->exists()) {
+            \Log::warning('Check-in failed: Event does not exist', [
+                'event_id' => $eventId,
+                'student_identifier' => $request->student_identifier,
+            ]);
+            
+            return response()->json([
+                'message' => 'This event does not exist. Please scan the correct barcode from the organizer.',
+                'error' => 'EVENT_NOT_FOUND',
+                'event_id_scanned' => $eventId,
+            ], 404);
+        }
+        
         $request->validate([
             'student_identifier' => 'required|string',
             'event_id' => 'required|exists:events,id',
