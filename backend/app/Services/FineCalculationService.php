@@ -113,18 +113,42 @@ class FineCalculationService
     }
     
     /**
-     * Create a fine record
+     * Create a fine record with academic year and semester
      */
     private static function createFine(Attendance $attendance, string $period, string $violationType, float $amount)
     {
+        $event = $attendance->event;
+        
         return Fine::create([
             'student_id' => $attendance->student_id,
             'event_id' => $attendance->event_id,
+            'academic_year_id' => $event->academic_year_id,
+            'semester' => self::determineSemester($event->event_date),
             'period' => $period,
             'violation_type' => $violationType,
             'amount' => $amount,
             'payment_status' => 'unpaid',
         ]);
+    }
+    
+    /**
+     * Determine semester based on event date
+     * Philippine academic calendar:
+     * - 1st Semester: August - December
+     * - 2nd Semester: January - May  
+     * - Summer: June - July
+     */
+    private static function determineSemester(Carbon $eventDate): string
+    {
+        $month = $eventDate->month;
+        
+        if ($month >= 8 && $month <= 12) {
+            return '1st';
+        } elseif ($month >= 1 && $month <= 5) {
+            return '2nd';
+        } else {
+            return 'summer';
+        }
     }
     
     /**
@@ -162,5 +186,112 @@ class FineCalculationService
             'waived_by' => $waivedBy,
             'waiver_reason' => $reason,
         ]);
+    }
+    
+    /**
+     * Apply discount to a fine
+     * 
+     * @param Fine $fine
+     * @param float $percentage Discount percentage (0-100)
+     * @param string $reason Reason for discount
+     * @param int $approvedBy User ID who approved the discount
+     */
+    public static function applyDiscount(Fine $fine, float $percentage, string $reason, int $approvedBy)
+    {
+        $fine->applyDiscount($percentage, $reason, $approvedBy);
+    }
+    
+    /**
+     * Apply bulk discount to multiple fines
+     * Useful for semester-wide discounts or promotions
+     * 
+     * @param array $fineIds Array of fine IDs
+     * @param float $percentage Discount percentage
+     * @param string $reason Discount reason
+     * @param int $approvedBy User ID
+     * @return array Results with success/failure counts
+     */
+    public static function applyBulkDiscount(array $fineIds, float $percentage, string $reason, int $approvedBy): array
+    {
+        $results = ['success' => 0, 'failed' => 0, 'errors' => []];
+        
+        foreach ($fineIds as $fineId) {
+            try {
+                $fine = Fine::findOrFail($fineId);
+                $fine->applyDiscount($percentage, $reason, $approvedBy);
+                $results['success']++;
+            } catch (\Exception $e) {
+                $results['failed']++;
+                $results['errors'][] = "Fine #{$fineId}: " . $e->getMessage();
+            }
+        }
+        
+        return $results;
+    }
+    
+    /**
+     * Apply semester-wide discount
+     * Example: 20% discount for all 1st semester unpaid fines
+     * 
+     * @param string $semester '1st', '2nd', or 'summer'
+     * @param int|null $academicYearId Optional academic year filter
+     * @param float $percentage Discount percentage
+     * @param string $reason Discount reason
+     * @param int $approvedBy User ID
+     */
+    public static function applySemesterDiscount(
+        string $semester,
+        ?int $academicYearId,
+        float $percentage,
+        string $reason,
+        int $approvedBy
+    ): array {
+        $query = Fine::unpaid()->bySemester($semester);
+        
+        if ($academicYearId) {
+            $query->byAcademicYear($academicYearId);
+        }
+        
+        $fines = $query->get();
+        $results = ['success' => 0, 'failed' => 0, 'total_savings' => 0];
+        
+        foreach ($fines as $fine) {
+            try {
+                $originalAmount = $fine->amount;
+                $fine->applyDiscount($percentage, $reason, $approvedBy);
+                $results['success']++;
+                $results['total_savings'] += $originalAmount - $fine->amount;
+            } catch (\Exception $e) {
+                $results['failed']++;
+            }
+        }
+        
+        return $results;
+    }
+    
+    /**
+     * Get fine statistics by semester
+     */
+    public static function getSemesterStatistics(string $semester, ?int $academicYearId = null): array
+    {
+        $query = Fine::bySemester($semester);
+        
+        if ($academicYearId) {
+            $query->byAcademicYear($academicYearId);
+        }
+        
+        return [
+            'total_fines' => $query->count(),
+            'total_amount' => $query->sum('original_amount') ?: $query->sum('amount'),
+            'total_discounted' => $query->sum('discount_amount'),
+            'total_to_collect' => $query->sum('amount'),
+            'unpaid_count' => $query->unpaid()->count(),
+            'unpaid_amount' => $query->unpaid()->sum('amount'),
+            'paid_count' => $query->paid()->count(),
+            'paid_amount' => $query->paid()->sum('amount'),
+            'waived_count' => $query->waived()->count(),
+            'waived_amount' => $query->waived()->sum('amount'),
+            'with_discount_count' => $query->withDiscount()->count(),
+        ];
     }
 }

@@ -157,4 +157,123 @@ class FineController extends Controller
         
         return response()->json($report);
     }
+    
+    /**
+     * Apply discount to a fine
+     */
+    public function applyDiscount(Request $request, Fine $fine)
+    {
+        $request->validate([
+            'percentage' => 'required|numeric|min:0|max:100',
+            'reason' => 'required|string|max:500',
+        ]);
+        
+        try {
+            FineCalculationService::applyDiscount(
+                $fine,
+                $request->percentage,
+                $request->reason,
+                $request->user()->id
+            );
+            
+            return response()->json([
+                'message' => 'Discount applied successfully',
+                'fine' => $fine->fresh(['discountApprovedBy']),
+                'savings' => $fine->getSavingsAmount(),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 422);
+        }
+    }
+    
+    /**
+     * Apply bulk discount to multiple fines
+     */
+    public function applyBulkDiscount(Request $request)
+    {
+        $request->validate([
+            'fine_ids' => 'required|array',
+            'fine_ids.*' => 'exists:fines,id',
+            'percentage' => 'required|numeric|min:0|max:100',
+            'reason' => 'required|string|max:500',
+        ]);
+        
+        $results = FineCalculationService::applyBulkDiscount(
+            $request->fine_ids,
+            $request->percentage,
+            $request->reason,
+            $request->user()->id
+        );
+        
+        return response()->json([
+            'message' => "Applied discount to {$results['success']} fines",
+            'results' => $results,
+        ]);
+    }
+    
+    /**
+     * Apply semester-wide discount
+     */
+    public function applySemesterDiscount(Request $request)
+    {
+        $request->validate([
+            'semester' => 'required|in:1st,2nd,summer',
+            'academic_year_id' => 'nullable|exists:academic_years,id',
+            'percentage' => 'required|numeric|min:0|max:100',
+            'reason' => 'required|string|max:500',
+        ]);
+        
+        $results = FineCalculationService::applySemesterDiscount(
+            $request->semester,
+            $request->academic_year_id,
+            $request->percentage,
+            $request->reason,
+            $request->user()->id
+        );
+        
+        return response()->json([
+            'message' => "Applied {$request->percentage}% discount to {$results['success']} fines",
+            'results' => $results,
+            'total_savings' => number_format($results['total_savings'], 2),
+        ]);
+    }
+    
+    /**
+     * Remove discount from a fine
+     */
+    public function removeDiscount(Fine $fine)
+    {
+        try {
+            $fine->removeDiscount();
+            
+            return response()->json([
+                'message' => 'Discount removed successfully',
+                'fine' => $fine->fresh(),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 422);
+        }
+    }
+    
+    /**
+     * Get semester statistics
+     */
+    public function semesterStatistics(Request $request)
+    {
+        $request->validate([
+            'semester' => 'required|in:1st,2nd,summer',
+            'academic_year_id' => 'nullable|exists:academic_years,id',
+        ]);
+        
+        $stats = FineCalculationService::getSemesterStatistics(
+            $request->semester,
+            $request->academic_year_id
+        );
+        
+        return response()->json($stats);
+    }
 }

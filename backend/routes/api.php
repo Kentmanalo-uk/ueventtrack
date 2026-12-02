@@ -48,6 +48,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Check-in (available to all authenticated users - students, officers, admins)
     Route::post('/checkin', [AttendanceController::class, 'processCheckin']);
 
+    // Presence Monitoring (available to all authenticated users)
+    Route::get('/presence/my-status', [\App\Http\Controllers\PresenceMonitoringController::class, 'getMyPresenceStatus']);
+    Route::post('/presence/quick-check', [\App\Http\Controllers\PresenceMonitoringController::class, 'quickPresenceCheck']);
+    Route::post('/presence/record', [\App\Http\Controllers\PresenceMonitoringController::class, 'recordPresence']);
+
     // Officer and admin routes
     Route::middleware('role:officer,admin')->group(function () {
         Route::post('/register', [AuthController::class, 'register']);
@@ -89,12 +94,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/attendance', [AttendanceController::class, 'index']);
         Route::get('/reports', [AttendanceController::class, 'reports']);
 
+        // Presence Monitoring (admin/officer only)
+        Route::get('/presence/event/{event}/monitor', [\App\Http\Controllers\PresenceMonitoringController::class, 'getEventMonitoring']);
+        Route::get('/presence/event/{event}/needing-check', [\App\Http\Controllers\PresenceMonitoringController::class, 'getStudentsNeedingCheck']);
+        Route::post('/presence/event/{event}/check-now', [\App\Http\Controllers\PresenceMonitoringController::class, 'monitorEvent']);
+        Route::post('/presence/event/{event}/finalize', [\App\Http\Controllers\PresenceMonitoringController::class, 'finalizeEvent']);
+        Route::get('/presence/attendance/{attendance}/history', [\App\Http\Controllers\PresenceMonitoringController::class, 'getPresenceHistory']);
+
         // Fines Management (admin/officer only)
         Route::get('/fines', [FineController::class, 'index']);
         Route::get('/fines/statistics', [FineController::class, 'statistics']);
         Route::get('/fines/report', [FineController::class, 'report']);
         Route::post('/fines/{fine}/pay', [FineController::class, 'markAsPaid']);
         Route::post('/fines/{fine}/waive', [FineController::class, 'waive']);
+        Route::post('/fines/{fine}/discount', [FineController::class, 'applyDiscount']);
+        Route::delete('/fines/{fine}/discount', [FineController::class, 'removeDiscount']);
+        Route::post('/fines/bulk-discount', [FineController::class, 'applyBulkDiscount']);
+        Route::post('/fines/semester-discount', [FineController::class, 'applySemesterDiscount']);
+        Route::get('/fines/semester-statistics', [FineController::class, 'semesterStatistics']);
 
         // Academic Years Management (admin/officer only)
         Route::get('/academic-years', [AcademicYearController::class, 'index']);
