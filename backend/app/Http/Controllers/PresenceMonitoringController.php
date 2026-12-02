@@ -174,9 +174,9 @@ class PresenceMonitoringController extends Controller
             ];
         }
 
-        $check = PresenceMonitoringService::recordPresence(
-            $attendance,
+        $check = $attendance->recordPresenceCheck(
             $request->verification_method,
+            'present',
             $location
         );
 
@@ -187,6 +187,64 @@ class PresenceMonitoringController extends Controller
             'check' => $check,
             'status' => $status,
             'next_check_time' => $status['next_check_in']->format('h:i A'),
+        ]);
+    }
+
+    /**
+     * Automatic location update from mobile app
+     * Called every 10 minutes automatically in background
+     */
+    public function automaticLocationUpdate(Request $request)
+    {
+        $request->validate([
+            'event_id' => 'required|exists:events,id',
+            'latitude' => 'required|numeric',
+            'longitude' => 'required|numeric',
+        ]);
+
+        $user = $request->user();
+
+        if ($user->role !== 'student' || !$user->student_record_id) {
+            return response()->json(['message' => 'Not authorized'], 403);
+        }
+
+        // Find active attendance for this event
+        $attendance = Attendance::where('student_id', $user->student_record_id)
+            ->where('event_id', $request->event_id)
+            ->whereNull('check_out_time')
+            ->first();
+
+        if (!$attendance) {
+            return response()->json([
+                'message' => 'No active attendance found',
+                'should_stop_tracking' => true,
+            ], 404);
+        }
+
+        // Check if event is still ongoing
+        if ($attendance->event->status !== 'ongoing') {
+            return response()->json([
+                'message' => 'Event is no longer ongoing',
+                'should_stop_tracking' => true,
+            ]);
+        }
+
+        // Record automatic location update
+        $result = PresenceMonitoringService::recordAutomaticLocationUpdate(
+            $attendance,
+            $request->latitude,
+            $request->longitude
+        );
+
+        return response()->json([
+            'message' => 'Location updated',
+            'should_stop_tracking' => false,
+            'result' => $result,
+            'attendance' => [
+                'presence_checks' => $attendance->presence_checks,
+                'last_seen_at' => $attendance->last_seen_at,
+                'attendance_percentage' => $attendance->attendance_percentage,
+            ],
         ]);
     }
 

@@ -51,6 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Presence Monitoring (available to all authenticated users)
     Route::get('/presence/my-status', [\App\Http\Controllers\PresenceMonitoringController::class, 'getMyPresenceStatus']);
     Route::post('/presence/quick-check', [\App\Http\Controllers\PresenceMonitoringController::class, 'quickPresenceCheck']);
+    Route::post('/presence/auto-update', [\App\Http\Controllers\PresenceMonitoringController::class, 'automaticLocationUpdate']);
     Route::post('/presence/record', [\App\Http\Controllers\PresenceMonitoringController::class, 'recordPresence']);
 
     // Officer and admin routes

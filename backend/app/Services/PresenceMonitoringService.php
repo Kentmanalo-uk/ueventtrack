@@ -11,19 +11,19 @@ class PresenceMonitoringService
 {
     /**
      * Check interval in minutes
-     * Students must verify presence every X minutes
+     * How often the mobile app automatically sends location updates
      */
-    const CHECK_INTERVAL_MINUTES = 15;
+    const CHECK_INTERVAL_MINUTES = 10;
     
     /**
-     * Warning threshold - how many minutes of absence before warning
+     * Warning threshold - student appears to have left venue
      */
-    const WARNING_THRESHOLD_MINUTES = 20;
+    const WARNING_THRESHOLD_MINUTES = 15;
     
     /**
-     * Absence threshold - consider student left after X minutes without presence check
+     * Absence threshold - student confirmed left venue
      */
-    const ABSENCE_THRESHOLD_MINUTES = 30;
+    const ABSENCE_THRESHOLD_MINUTES = 20;
     
     /**
      * Minimum attendance percentage required (can be configured per event)
@@ -31,14 +31,78 @@ class PresenceMonitoringService
     const MINIMUM_ATTENDANCE_PERCENTAGE = 75.0;
     
     /**
-     * Record student presence check during event
+     * Venue radius in meters - how far student can be from venue
      */
-    public static function recordPresence(
+    const VENUE_RADIUS_METERS = 100;
+    
+    /**
+     * Record automatic location update from mobile app
+     * This is called automatically by the mobile app every 10 minutes
+     */
+    public static function recordAutomaticLocationUpdate(
         Attendance $attendance,
-        string $method = 'auto',
-        ?array $location = null
-    ): PresenceCheck {
-        return $attendance->recordPresenceCheck($method, 'present', $location);
+        float $latitude,
+        float $longitude
+    ): array {
+        $event = $attendance->event;
+        
+        // Check if student is within venue geofence
+        $isWithinVenue = false;
+        $distance = null;
+        
+        if ($event->venue_lat && $event->venue_lng) {
+            $distance = self::calculateDistance(
+                $latitude,
+                $longitude,
+                $event->venue_lat,
+                $event->venue_lng
+            );
+            
+            $venueRadius = $event->venue_radius ?? self::VENUE_RADIUS_METERS;
+            $isWithinVenue = $distance <= $venueRadius;
+        }
+        
+        // Determine status based on location
+        $status = $isWithinVenue ? 'present' : 'warning';
+        
+        // Record the check
+        $check = $attendance->recordPresenceCheck('auto', $status, [
+            'lat' => $latitude,
+            'lng' => $longitude,
+            'verified' => $isWithinVenue,
+        ]);
+        
+        // Update attendance metrics
+        $attendance->calculateAttendanceMetrics();
+        
+        return [
+            'status' => $status,
+            'is_within_venue' => $isWithinVenue,
+            'distance_from_venue' => $distance,
+            'venue_radius' => $event->venue_radius ?? self::VENUE_RADIUS_METERS,
+            'message' => $isWithinVenue 
+                ? 'You are at the event venue' 
+                : 'Warning: You appear to be outside the event venue',
+        ];
+    }
+    
+    /**
+     * Calculate distance between two coordinates (Haversine formula)
+     */
+    private static function calculateDistance($lat1, $lon1, $lat2, $lon2): float
+    {
+        $earthRadius = 6371000; // meters
+        
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        
+        $a = sin($dLat / 2) * sin($dLat / 2) +
+             cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
+             sin($dLon / 2) * sin($dLon / 2);
+        
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+        
+        return $earthRadius * $c;
     }
     
     /**
