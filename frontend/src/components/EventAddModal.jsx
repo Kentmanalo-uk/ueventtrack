@@ -70,14 +70,10 @@ export default function EventAddModal({ open, onClose, onCreated }) {
             <select required value={form.venue} onChange={e => set('venue', e.target.value)}
               className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent placeholder:text-gray-400 dark:placeholder:text-gray-500">
               <option value="">Select Venue</option>
-              <option value="Main Auditorium">Main Auditorium</option>
-              <option value="University Gymnasium">University Gymnasium</option>
-              <option value="IT Building Hall">IT Building Hall</option>
-              <option value="Conference Room A">Conference Room A</option>
-              <option value="Conference Room B">Conference Room B</option>
-              <option value="Bongabong Town Plaza">Bongabong Town Plaza</option>
-              <option value="Open Court">Open Court</option>
-              <option value="Library Hall">Library Hall</option>
+              <option value="MBC Gymnasium">MBC Gymnasium</option>
+              <option value="IT Building">IT Building</option>
+              <option value="Front of Oval">Front of Oval</option>
+              <option value="Student Activity Center (SAC)">Student Activity Center (SAC)</option>
             </select>
           </div>
           <div>

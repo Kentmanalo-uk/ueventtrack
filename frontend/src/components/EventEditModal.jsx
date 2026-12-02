@@ -88,14 +88,10 @@ export default function EventEditModal({ eventId, open, onClose, onUpdated }) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Venue</label>
               <select required value={form.venue} onChange={e => set('venue', e.target.value)} className={inputCls}>
                 <option value="">Select Venue</option>
-                <option value="Main Auditorium">Main Auditorium</option>
-                <option value="University Gymnasium">University Gymnasium</option>
-                <option value="IT Building Hall">IT Building Hall</option>
-                <option value="Conference Room A">Conference Room A</option>
-                <option value="Conference Room B">Conference Room B</option>
-                <option value="Bongabong Town Plaza">Bongabong Town Plaza</option>
-                <option value="Open Court">Open Court</option>
-                <option value="Library Hall">Library Hall</option>
+                <option value="MBC Gymnasium">MBC Gymnasium</option>
+                <option value="IT Building">IT Building</option>
+                <option value="Front of Oval">Front of Oval</option>
+                <option value="Student Activity Center (SAC)">Student Activity Center (SAC)</option>
               </select>
             </div>
             <div>
