@@ -70,7 +70,10 @@ export default function AttendanceReportPage() {
   const loadEvents = async () => {
     try {
       const response = await getEvents();
-      setEvents(response.data.data || []);
+      const eventList = response.data.data || [];
+      console.log('Loaded events:', eventList.length, 'events');
+      console.log('Sample event:', eventList[0]);
+      setEvents(eventList);
     } catch (error) {
       console.error('Failed to load events:', error);
     }
@@ -81,14 +84,19 @@ export default function AttendanceReportPage() {
       setLoading(true);
       if (viewMode === 'overall') {
         const response = await getOverallAttendanceReport(period);
+        console.log('Overall report response:', response.data);
         setReportData(response.data);
       } else if (viewMode === 'event' && selectedEvent) {
         const response = await getEventAttendanceReport(selectedEvent);
+        console.log('Event report response:', response.data);
         setReportData(response.data);
+      } else {
+        setReportData(null);
       }
     } catch (error) {
       toast.error('Failed to load attendance report');
       console.error('Report error:', error);
+      setReportData(null);
     } finally {
       setLoading(false);
     }

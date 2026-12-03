@@ -140,6 +140,7 @@ class AttendanceReportController extends Controller
                 'end_time' => $event->end_time,
                 'venue' => $event->venue,
                 'status' => $event->status,
+                'academic_year_id' => $event->academic_year_id,
                 'total_students' => $totalStudents,
                 'present' => $presentCount,
                 'late' => $lateCount,
@@ -161,10 +162,10 @@ class AttendanceReportController extends Controller
             'total_events' => $events->count(),
             'total_students' => $totalStudents,
             'summary' => [
-                'total_present' => $totalPresent,
-                'total_late' => $totalLate,
-                'total_absent' => $totalAbsent,
-                'overall_attendance_rate' => $totalPossibleAttendances > 0
+                'present' => $totalPresent,
+                'late' => $totalLate,
+                'absent' => $totalAbsent,
+                'attendance_rate' => $totalPossibleAttendances > 0
                     ? round((($totalPresent + $totalLate) / $totalPossibleAttendances) * 100, 2)
                     : 0,
             ],
