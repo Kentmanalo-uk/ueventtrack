@@ -31,10 +31,14 @@ class Event extends Model
         'morning_end',
         'morning_check_in_start',
         'morning_check_in_end',
+        'morning_check_out_start',
+        'morning_check_out_end',
         'afternoon_start',
         'afternoon_end',
         'afternoon_check_in_start',
         'afternoon_check_in_end',
+        'afternoon_check_out_start',
+        'afternoon_check_out_end',
     ];
 
     protected function casts(): array

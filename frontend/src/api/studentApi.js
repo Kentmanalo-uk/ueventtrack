@@ -10,3 +10,5 @@ export const saveFaceData = (id, data) => api.post(`/students/${id}/face`, data)
 export const getFaceData = () => api.get('/students/faces');
 export const getArchivedStudents = () => api.get('/students/archived');
 export const restoreStudent = (id) => api.post(`/students/${id}/restore`);
+export const checkBarcodeUniqueness = (barcode, excludeStudentId = null) => 
+  api.post('/students/check-barcode', { barcode, exclude_student_id: excludeStudentId });

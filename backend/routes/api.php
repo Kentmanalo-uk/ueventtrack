@@ -11,6 +11,7 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\AttendanceReportController;
 use Illuminate\Support\Facades\Route;
 
 // Public auth routes (no CSRF required)
@@ -134,6 +135,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/reports/event/{id}/excel', [ReportController::class, 'exportExcel']);
         Route::get('/reports/student/{id}/pdf', [ReportController::class, 'studentReport']);
         Route::get('/reports/summary/pdf', [ReportController::class, 'summaryReport']);
+
+        // Attendance Reports (admin/officer only)
+        Route::get('/attendance-report/event/{id}', [AttendanceReportController::class, 'getEventAttendanceReport']);
+        Route::get('/attendance-report/overall', [AttendanceReportController::class, 'getOverallAttendanceReport']);
+        Route::get('/attendance-report/student/{id}', [AttendanceReportController::class, 'getStudentAttendanceReport']);
 
         // Audit Logs (admin only)
         Route::middleware('role:admin')->group(function () {
