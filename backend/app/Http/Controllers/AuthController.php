@@ -298,12 +298,35 @@ class AuthController extends Controller
 
     public function dashboard(): JsonResponse
     {
+        // Update event statuses before showing dashboard
+        $this->updateEventStatuses();
+
+        // Basic counts
         $totalStudents = Student::active()->count();
         $totalEvents = Event::count();
         $totalAttendance = Attendance::count();
-
         $ongoingEvents = Event::where('status', 'ongoing')->count();
         $upcomingEvents = Event::where('status', 'upcoming')->count();
+
+        // Attendance status breakdown
+        $totalPresent = Attendance::where('status', 'present')->count();
+        $totalLate = Attendance::where('status', 'late')->count();
+        $totalAbsent = Attendance::where('status', 'absent')->count();
+
+        // Attendance percentages
+        $attendanceRate = $totalAttendance > 0 
+            ? round(($totalPresent / $totalAttendance) * 100, 1) 
+            : 0;
+        $lateRate = $totalAttendance > 0 
+            ? round(($totalLate / $totalAttendance) * 100, 1) 
+            : 0;
+
+        // Fine statistics
+        $totalFinesCollected = \App\Models\Fine::where('payment_status', 'paid')->sum('amount');
+        $totalFinesUnpaid = \App\Models\Fine::where('payment_status', 'unpaid')->sum('amount');
+        $totalFinesWaived = \App\Models\Fine::where('payment_status', 'waived')->count();
+        $totalFineCount = \App\Models\Fine::count();
+        $unpaidFineCount = \App\Models\Fine::where('payment_status', 'unpaid')->count();
 
         $recentAttendance = Attendance::with(['student', 'event'])
             ->orderByDesc('check_in_time')
@@ -343,6 +366,16 @@ class AuthController extends Controller
             'totalAttendance' => $totalAttendance,
             'ongoingEvents' => $ongoingEvents,
             'upcomingEvents' => $upcomingEvents,
+            'totalPresent' => $totalPresent,
+            'totalLate' => $totalLate,
+            'totalAbsent' => $totalAbsent,
+            'attendanceRate' => $attendanceRate,
+            'lateRate' => $lateRate,
+            'totalFinesCollected' => $totalFinesCollected,
+            'totalFinesUnpaid' => $totalFinesUnpaid,
+            'totalFinesWaived' => $totalFinesWaived,
+            'totalFineCount' => $totalFineCount,
+            'unpaidFineCount' => $unpaidFineCount,
             'recentAttendance' => $recentAttendance,
             'upcomingEventsList' => $upcomingEventsList,
             'chartLabels' => $chartLabels,
