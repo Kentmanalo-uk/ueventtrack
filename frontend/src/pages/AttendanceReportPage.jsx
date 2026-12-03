@@ -137,11 +137,12 @@ export default function AttendanceReportPage() {
         sampleEvent: filtered[0]
       });
       
-      // Filter by academic year
+      // Filter by academic year (but include events without academic_year_id)
       if (selectedAcademicYear) {
         const beforeFilter = filtered.length;
         filtered = filtered.filter(event => {
-          const matches = event.academic_year_id && event.academic_year_id.toString() === selectedAcademicYear;
+          // Include events that match OR events that don't have academic_year_id set
+          const matches = !event.academic_year_id || event.academic_year_id.toString() === selectedAcademicYear;
           if (!matches && beforeFilter > 0) {
             console.log('Event filtered out:', {
               event_name: event.event_name,
@@ -151,7 +152,7 @@ export default function AttendanceReportPage() {
           }
           return matches;
         });
-        console.log('After filtering:', filtered.length, 'events');
+        console.log('After filtering:', filtered.length, 'events (including events without academic year)');
       }
       
       return filtered;

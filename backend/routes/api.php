@@ -23,6 +23,38 @@ Route::get('/version-check', function() {
     ]);
 });
 
+// Debug route - REMOVE IN PRODUCTION
+Route::get('/debug/attendance-data', function () {
+    $events = \App\Models\Event::with('attendances')->get();
+    $students = \App\Models\Student::active()->count();
+    
+    $report = $events->map(function ($event) use ($students) {
+        $attendances = $event->attendances;
+        $presentCount = $attendances->where('status', 'present')->count();
+        $lateCount = $attendances->where('status', 'late')->count();
+        $absentCount = $students - $attendances->unique('student_id')->count();
+        
+        return [
+            'id' => $event->id,
+            'name' => $event->event_name,
+            'date' => $event->event_date,
+            'academic_year_id' => $event->academic_year_id,
+            'has_academic_year' => $event->academic_year_id !== null,
+            'attendances_count' => $attendances->count(),
+            'present' => $presentCount,
+            'late' => $lateCount,
+            'absent' => $absentCount,
+        ];
+    });
+    
+    return response()->json([
+        'total_events' => $events->count(),
+        'total_students' => $students,
+        'total_attendances' => \App\Models\Attendance::count(),
+        'events' => $report,
+    ]);
+});
+
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/mobile/login', [AuthController::class, 'mobileLogin']);
 Route::post('/register-student', [AuthController::class, 'registerStudent']);
