@@ -366,12 +366,22 @@ class AttendanceController extends Controller
 
         // Auto-generate fine for late check-in
         if ($status === 'late') {
+            // Map event type to valid period enum values
+            $periodMap = [
+                'morning' => 'morning_in',
+                'afternoon' => 'afternoon_in',
+                'whole_day' => 'morning_in',  // Default to morning for whole day events
+                'full_day' => 'morning_in',
+            ];
+            
+            $period = $periodMap[$event->event_type] ?? 'morning_in';
+            
             \App\Models\Fine::create([
                 'student_id' => $student->id,
                 'event_id' => $event->id,
                 'academic_year_id' => $event->academic_year_id,
                 'semester' => $this->determineSemester(Carbon::parse($event->event_date)),
-                'period' => $event->event_type ?? 'whole_day',
+                'period' => $period,
                 'violation_type' => 'late',
                 'amount' => 50.00, // ₱50 fine for late attendance
                 'payment_status' => 'unpaid',
@@ -383,6 +393,7 @@ class AttendanceController extends Controller
                 'event_id' => $request->event_id,
                 'event_name' => $event->event_name,
                 'amount' => 50.00,
+                'period' => $period,
             ]);
         }
 
