@@ -13,7 +13,7 @@ export default function CheckinPage() {
   const [loading, setLoading] = useState(false);
   const [liveData, setLiveData] = useState({ attendances: [], stats: { total: 0, present: 0, late: 0, locationVerified: 0 } });
   const [clock, setClock] = useState(new Date());
-  const [useLocation, setUseLocation] = useState(false);
+  const [useLocation, setUseLocation] = useState(true); // Auto-enable GPS
   const [coords, setCoords] = useState(null);
   const barcodeRef = useRef(null);
   const manualRef = useRef(null);
@@ -65,12 +65,20 @@ export default function CheckinPage() {
     return () => clearInterval(interval);
   }, [selectedEvent]);
 
-  // Get location
+  // Get location automatically on page load and when enabled
   useEffect(() => {
     if (useLocation && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        pos => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => setCoords(null)
+        pos => {
+          setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          console.log('GPS location acquired:', pos.coords.latitude, pos.coords.longitude);
+        },
+        (error) => {
+          console.error('GPS error:', error);
+          setCoords(null);
+          toast.error('Could not access location. Please enable GPS permissions.');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
   }, [useLocation]);
