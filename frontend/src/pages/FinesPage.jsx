@@ -82,6 +82,7 @@ const FinesPage = () => {
       setStats(data);
     } catch (error) {
       console.error('Error fetching statistics:', error);
+      toast.error('Failed to load statistics');
     }
   };
 
