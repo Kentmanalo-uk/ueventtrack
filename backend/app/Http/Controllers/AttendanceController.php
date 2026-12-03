@@ -14,6 +14,26 @@ class AttendanceController extends Controller
 {
     public function processCheckin(Request $request): JsonResponse
     {
+        // Rate limiting: Prevent rapid scanning attempts (max 3 attempts per minute per IP)
+        $clientIp = $request->ip();
+        $rateLimitKey = 'checkin_attempts:' . $clientIp;
+        $attempts = Cache::get($rateLimitKey, 0);
+        
+        if ($attempts >= 5) {
+            \Log::warning('Check-in blocked: Rate limit exceeded', [
+                'ip' => $clientIp,
+                'attempts' => $attempts,
+            ]);
+            
+            return response()->json([
+                'message' => 'Too many check-in attempts. Please wait a moment before trying again.',
+                'error' => 'RATE_LIMIT_EXCEEDED'
+            ], 429);
+        }
+        
+        // Increment rate limit counter
+        Cache::put($rateLimitKey, $attempts + 1, now()->addMinutes(1));
+        
         // First, check if the event exists before validation
         $eventId = $request->event_id;
         
@@ -80,6 +100,23 @@ class AttendanceController extends Controller
             ->first();
 
         if ($existing) {
+            // Check cooldown period (prevent immediate re-scan attempts within 5 minutes)
+            $cooldownMinutes = 5;
+            $timeSinceCheckin = $existing->check_in_time->diffInMinutes(now());
+            
+            if ($timeSinceCheckin < $cooldownMinutes) {
+                // Log suspicious duplicate attempt
+                \Log::warning('Check-in blocked: Cooldown period active', [
+                    'student_id' => $student->student_id,
+                    'student_name' => $student->first_name . ' ' . $student->last_name,
+                    'event_id' => $request->event_id,
+                    'event_name' => $event->event_name,
+                    'original_checkin' => $existing->check_in_time,
+                    'time_since_checkin' => $timeSinceCheckin . ' minutes',
+                    'ip_address' => $clientIp,
+                ]);
+            }
+            
             // Log duplicate attempt
             \Log::info('Check-in blocked: Duplicate attempt', [
                 'student_id' => $student->student_id,
@@ -88,6 +125,7 @@ class AttendanceController extends Controller
                 'event_name' => $event->event_name,
                 'original_checkin' => $existing->check_in_time,
                 'verification_method' => $request->verification_method,
+                'ip_address' => $clientIp,
             ]);
             
             return response()->json([
@@ -185,6 +223,8 @@ class AttendanceController extends Controller
             'location_verified' => $locationVerified,
             'status' => $status,
             'session' => $session,
+            'ip_address' => $clientIp,
+            'user_agent' => $request->userAgent(),
         ];
         
         // Set session-specific check-in time

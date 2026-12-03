@@ -35,6 +35,9 @@ class Attendance extends Model
         'afternoon_check_out',
         'morning_status',
         'afternoon_status',
+        // Security tracking
+        'ip_address',
+        'user_agent',
     ];
 
     protected function casts(): array
