@@ -54,8 +54,13 @@ const FinesPage = () => {
     }
   };
 
-  // Filter fines based on college and program
+  // Filter fines based on college and program - ONLY SHOW LATE VIOLATIONS
   const filteredFines = fines.filter(fine => {
+    // Only show "late" violations
+    if (fine.violation_type !== 'late') {
+      return false;
+    }
+    
     const studentCourse = fine.student?.course;
     
     // College filter
@@ -163,8 +168,8 @@ const FinesPage = () => {
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Student Fines</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage attendance penalties and payments</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Late Students and Their Fines</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage late attendance penalties and payments</p>
       </div>
 
       {/* Statistics */}
@@ -296,7 +301,7 @@ const FinesPage = () => {
             {filteredFines.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-                    No fines found
+                    No late student fines found
                   </td>
                 </tr>
             ) : (
