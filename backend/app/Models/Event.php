@@ -12,7 +12,6 @@ class Event extends Model
     protected $fillable = [
         'event_name',
         'description',
-        'program',
         'event_date',
         'start_time',
         'end_time',
@@ -23,7 +22,6 @@ class Event extends Model
         'venue_lat',
         'venue_lng',
         'venue_radius',
-        'require_location',
         'status',
         'created_by',
         'academic_year_id',

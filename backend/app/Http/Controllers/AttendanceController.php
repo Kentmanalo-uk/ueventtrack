@@ -31,7 +31,7 @@ class AttendanceController extends Controller
         }
         
         $request->validate([
-            'student_identifier' => 'nullable|string',
+            'student_identifier' => 'required|string',
             'event_id' => 'required|exists:events,id',
             'verification_method' => 'required|in:barcode,facial,manual',
             'location_lat' => 'nullable|numeric',
@@ -40,23 +40,14 @@ class AttendanceController extends Controller
 
         $event = Event::findOrFail($request->event_id);
 
-        // Determine student: either authenticated mobile user or manual identifier
-        $student = null;
-        
-        // If student is authenticated via Sanctum token (mobile app)
-        $authenticatedStudent = $request->user();
-        if ($authenticatedStudent && $authenticatedStudent instanceof \App\Models\Student) {
-            $student = $authenticatedStudent;
-        } 
-        // Otherwise, find by identifier (admin/officer manual check-in)
-        elseif ($request->filled('student_identifier')) {
-            $student = Student::where('student_id', $request->student_identifier)
-                ->orWhere('barcode', $request->student_identifier)
-                ->orWhere('email', $request->student_identifier)
-                ->first();
-        }
+        // Find student by student_id, barcode, or email
+        $student = Student::where('student_id', $request->student_identifier)
+            ->orWhere('barcode', $request->student_identifier)
+            ->orWhere('email', $request->student_identifier)
+            ->first();
 
         if (!$student) {
+            // Log failed attempt
             \Log::warning('Check-in failed: Student not found', [
                 'identifier' => $request->student_identifier,
                 'event_id' => $request->event_id,
@@ -153,8 +144,6 @@ class AttendanceController extends Controller
 
         // Location verification
         $locationVerified = false;
-        $distance = null;
-        
         if ($request->location_lat && $request->location_lng && $event->venue_lat && $event->venue_lng) {
             $distance = $this->haversine(
                 $request->location_lat,
@@ -163,43 +152,6 @@ class AttendanceController extends Controller
                 $event->venue_lng
             );
             $locationVerified = $distance <= $event->venue_radius;
-            
-            // If event requires location verification and student is outside venue
-            if ($event->require_location && !$locationVerified) {
-                \Log::warning('Check-in rejected: Student outside venue radius', [
-                    'student_id' => $student->student_id,
-                    'student_name' => $student->first_name . ' ' . $student->last_name,
-                    'event_id' => $request->event_id,
-                    'event_name' => $event->event_name,
-                    'distance_from_venue' => round($distance),
-                    'venue_radius' => $event->venue_radius,
-                    'location_verified' => false,
-                ]);
-                
-                return response()->json([
-                    'message' => 'You must be at the event venue to check in.',
-                    'error' => 'LOCATION_VERIFICATION_FAILED',
-                    'details' => [
-                        'distance_from_venue' => round($distance),
-                        'venue_radius' => $event->venue_radius,
-                        'venue_name' => $event->venue,
-                    ]
-                ], 422);
-            }
-        } else if ($event->require_location) {
-            // Location is required but not provided
-            \Log::warning('Check-in rejected: Location required but not provided', [
-                'student_id' => $student->student_id,
-                'student_name' => $student->first_name . ' ' . $student->last_name,
-                'event_id' => $request->event_id,
-                'event_name' => $event->event_name,
-                'location_provided' => false,
-            ]);
-            
-            return response()->json([
-                'message' => 'Location verification is required for this event. Please enable GPS and try again.',
-                'error' => 'LOCATION_REQUIRED',
-            ], 422);
         }
 
         $attendance = Attendance::create([
