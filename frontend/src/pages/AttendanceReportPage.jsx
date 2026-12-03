@@ -57,11 +57,10 @@ export default function AttendanceReportPage() {
       const years = Array.isArray(response) ? response : response.data || [];
       setAcademicYears(years);
       
-      // Set active academic year as default
-      const activeYear = years.find(y => y.is_active);
-      if (activeYear) {
-        setSelectedAcademicYear(activeYear.id.toString());
-      }
+      console.log('Loaded academic years:', years);
+      
+      // Don't auto-select active year - let user see all events by default
+      // User can manually select academic year if needed
     } catch (error) {
       console.error('Failed to load academic years:', error);
     }
@@ -128,14 +127,31 @@ export default function AttendanceReportPage() {
 
   const getFilteredData = () => {
     if (!reportData) return [];
+    
     if (viewMode === 'overall') {
       let filtered = reportData.events || [];
       
+      console.log('Filtering events:', {
+        totalEvents: filtered.length,
+        selectedAcademicYear,
+        sampleEvent: filtered[0]
+      });
+      
       // Filter by academic year
       if (selectedAcademicYear) {
-        filtered = filtered.filter(event => 
-          event.academic_year_id && event.academic_year_id.toString() === selectedAcademicYear
-        );
+        const beforeFilter = filtered.length;
+        filtered = filtered.filter(event => {
+          const matches = event.academic_year_id && event.academic_year_id.toString() === selectedAcademicYear;
+          if (!matches && beforeFilter > 0) {
+            console.log('Event filtered out:', {
+              event_name: event.event_name,
+              event_academic_year_id: event.academic_year_id,
+              selected_academic_year: selectedAcademicYear
+            });
+          }
+          return matches;
+        });
+        console.log('After filtering:', filtered.length, 'events');
       }
       
       return filtered;
