@@ -13,7 +13,8 @@ class FineController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Fine::with(['student', 'event', 'waivedBy']);
+        $query = Fine::with(['student', 'event', 'waivedBy'])
+            ->where('violation_type', 'late'); // Only show late violations
         
         // Filter by payment status
         if ($request->has('status')) {
@@ -68,12 +69,12 @@ class FineController extends Controller
     public function statistics()
     {
         $stats = [
-            'total_unpaid' => Fine::unpaid()->sum('amount'),
-            'total_paid' => Fine::paid()->sum('amount'),
-            'total_waived' => Fine::waived()->sum('amount'),
-            'count_unpaid' => Fine::unpaid()->count(),
-            'count_paid' => Fine::paid()->count(),
-            'count_waived' => Fine::waived()->count(),
+            'total_unpaid' => Fine::unpaid()->where('violation_type', 'late')->sum('amount'),
+            'total_paid' => Fine::paid()->where('violation_type', 'late')->sum('amount'),
+            'total_waived' => Fine::waived()->where('violation_type', 'late')->sum('amount'),
+            'count_unpaid' => Fine::unpaid()->where('violation_type', 'late')->count(),
+            'count_paid' => Fine::paid()->where('violation_type', 'late')->count(),
+            'count_waived' => Fine::waived()->where('violation_type', 'late')->count(),
         ];
         
         return response()->json($stats);

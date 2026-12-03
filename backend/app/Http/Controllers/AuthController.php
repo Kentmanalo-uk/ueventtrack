@@ -321,12 +321,20 @@ class AuthController extends Controller
             ? round(($totalLate / $totalAttendance) * 100, 1) 
             : 0;
 
-        // Fine statistics
-        $totalFinesCollected = \App\Models\Fine::where('payment_status', 'paid')->sum('amount');
-        $totalFinesUnpaid = \App\Models\Fine::where('payment_status', 'unpaid')->sum('amount');
-        $totalFinesWaived = \App\Models\Fine::where('payment_status', 'waived')->count();
-        $totalFineCount = \App\Models\Fine::count();
-        $unpaidFineCount = \App\Models\Fine::where('payment_status', 'unpaid')->count();
+        // Fine statistics - Only count "late" violations
+        $totalFinesCollected = \App\Models\Fine::where('payment_status', 'paid')
+            ->where('violation_type', 'late')
+            ->sum('amount');
+        $totalFinesUnpaid = \App\Models\Fine::where('payment_status', 'unpaid')
+            ->where('violation_type', 'late')
+            ->sum('amount');
+        $totalFinesWaived = \App\Models\Fine::where('payment_status', 'waived')
+            ->where('violation_type', 'late')
+            ->count();
+        $totalFineCount = \App\Models\Fine::where('violation_type', 'late')->count();
+        $unpaidFineCount = \App\Models\Fine::where('payment_status', 'unpaid')
+            ->where('violation_type', 'late')
+            ->count();
 
         $recentAttendance = Attendance::with(['student', 'event'])
             ->orderByDesc('check_in_time')

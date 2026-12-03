@@ -54,13 +54,8 @@ const FinesPage = () => {
     }
   };
 
-  // Filter fines based on college and program - ONLY SHOW LATE VIOLATIONS
+  // Filter fines based on college and program
   const filteredFines = fines.filter(fine => {
-    // Only show "late" violations
-    if (fine.violation_type !== 'late') {
-      return false;
-    }
-    
     const studentCourse = fine.student?.course;
     
     // College filter
