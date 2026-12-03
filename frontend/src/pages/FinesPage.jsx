@@ -188,8 +188,8 @@ const FinesPage = () => {
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Late Students and Their Fines</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage late attendance penalties and payments</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Student Fines</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage attendance penalties and payments</p>
       </div>
 
       {/* Statistics */}
@@ -299,12 +299,7 @@ const FinesPage = () => {
 
           {/* Results count */}
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Showing {filteredFines.length} of {fines.length} late student fines
-            {fines.length === 0 && (
-              <span className="ml-2 text-amber-600 dark:text-amber-400">
-                • No fines generated yet. Check in late students or run sync script.
-              </span>
-            )}
+            Showing {filteredFines.length} of {fines.length} fines
           </div>
         </div>
 
@@ -330,11 +325,11 @@ const FinesPage = () => {
                       <svg className="w-16 h-16 text-gray-300 dark:text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
-                      <p className="text-gray-500 dark:text-gray-400 font-medium mb-2">No late student fines found</p>
-                      <p className="text-sm text-gray-400 dark:text-gray-500 max-w-md text-center">
+                      <p className="text-gray-500 dark:text-gray-400 font-medium mb-2">No fines found</p>
+                      <p className="text-sm text-gray-400 dark:text-gray-500">
                         {fines.length === 0 
-                          ? "No fines have been generated yet. Late students from attendance logs need to be synced. Contact admin to run the sync script."
-                          : "Try changing the filters above to see more results."
+                          ? "No fines in the system yet"
+                          : "Try changing the filters above"
                         }
                       </p>
                     </div>
