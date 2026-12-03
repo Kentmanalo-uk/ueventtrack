@@ -107,13 +107,15 @@ export default function StudentAddModal({ open, onClose, onCreated }) {
             <select required value={form.course} onChange={e => set('course', e.target.value)}
               className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent placeholder:text-gray-400 dark:placeholder:text-gray-500">
               <option value="">Select Course</option>
-              <option value="BSEED">BSEED</option>
-              <option value="BSIT">BSIT</option>
-              <option value="BSCPE">BSCPE</option>
-              <option value="BSFI">BSFI</option>
-              <option value="BSHM">BSHM</option>
-              <option value="BSCRIM">BSCRIM</option>
-              <option value="BSPOLSCI">BSPOLSCI</option>
+              <option value="BSIT">BSIT - Bachelor of Science in Information Technology</option>
+              <option value="BSCpE">BSCpE - Bachelor of Science in Computer Engineering</option>
+              <option value="BSHM">BSHM - Bachelor of Science in Hospitality Management</option>
+              <option value="BSPolSci">BSPolSci - Bachelor of Science in Political Science</option>
+              <option value="BSCrim">BSCrim - Bachelor of Science in Criminology</option>
+              <option value="BSEd">BSEd - Bachelor of Science in Education</option>
+              <option value="BSTM">BSTM - Bachelor of Science in Tourism Management</option>
+              <option value="BSEntrep">BSEntrep - Bachelor of Science in Entrepreneurship</option>
+              <option value="BSFI">BSFI - Bachelor of Science in Fisheries</option>
             </select>
           </div>
           <div>

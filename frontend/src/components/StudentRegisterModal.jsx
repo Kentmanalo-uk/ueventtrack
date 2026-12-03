@@ -113,13 +113,15 @@ export default function StudentRegisterModal({ open, onClose, onSwitchToLogin })
                 <select required value={form.course} onChange={e => set('course', e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/20 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 transition appearance-none cursor-pointer">
                   <option value="">Select Course</option>
-                  <option value="BSEED">BSEED</option>
-                  <option value="BSIT">BSIT</option>
-                  <option value="BSCPE">BSCPE</option>
-                  <option value="BSFI">BSFI</option>
-                  <option value="BSHM">BSHM</option>
-                  <option value="BSCRIM">BSCRIM</option>
-                  <option value="BSPOLSCI">BSPOLSCI</option>
+                  <option value="BSIT">BSIT - Bachelor of Science in Information Technology</option>
+                  <option value="BSCpE">BSCpE - Bachelor of Science in Computer Engineering</option>
+                  <option value="BSHM">BSHM - Bachelor of Science in Hospitality Management</option>
+                  <option value="BSPolSci">BSPolSci - Bachelor of Science in Political Science</option>
+                  <option value="BSCrim">BSCrim - Bachelor of Science in Criminology</option>
+                  <option value="BSEd">BSEd - Bachelor of Science in Education</option>
+                  <option value="BSTM">BSTM - Bachelor of Science in Tourism Management</option>
+                  <option value="BSEntrep">BSEntrep - Bachelor of Science in Entrepreneurship</option>
+                  <option value="BSFI">BSFI - Bachelor of Science in Fisheries</option>
                 </select>
               </div>
             </div>

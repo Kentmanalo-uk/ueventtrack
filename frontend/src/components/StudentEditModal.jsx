@@ -74,13 +74,15 @@ export default function StudentEditModal({ studentId, open, onClose, onUpdated }
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Course</label>
               <select required value={form.course} onChange={e => set('course', e.target.value)} className={inputCls}>
                 <option value="">Select Course</option>
-                <option value="BSEED">BSEED</option>
-                <option value="BSIT">BSIT</option>
-                <option value="BSCPE">BSCPE</option>
-                <option value="BSFI">BSFI</option>
-                <option value="BSHM">BSHM</option>
-                <option value="BSCRIM">BSCRIM</option>
-                <option value="BSPOLSCI">BSPOLSCI</option>
+                <option value="BSIT">BSIT - Bachelor of Science in Information Technology</option>
+                <option value="BSCpE">BSCpE - Bachelor of Science in Computer Engineering</option>
+                <option value="BSHM">BSHM - Bachelor of Science in Hospitality Management</option>
+                <option value="BSPolSci">BSPolSci - Bachelor of Science in Political Science</option>
+                <option value="BSCrim">BSCrim - Bachelor of Science in Criminology</option>
+                <option value="BSEd">BSEd - Bachelor of Science in Education</option>
+                <option value="BSTM">BSTM - Bachelor of Science in Tourism Management</option>
+                <option value="BSEntrep">BSEntrep - Bachelor of Science in Entrepreneurship</option>
+                <option value="BSFI">BSFI - Bachelor of Science in Fisheries</option>
               </select>
             </div>
             <div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { Search } from 'lucide-react';
 import { 
   getAllFines, 
   getFineStatistics, 
@@ -14,8 +15,8 @@ const FinesPage = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
-  const [collegeFilter, setCollegeFilter] = useState('all');
   const [programFilter, setProgramFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedFine, setSelectedFine] = useState(null);
   const [showWaiveModal, setShowWaiveModal] = useState(false);
   const [waiveReason, setWaiveReason] = useState('');
@@ -24,22 +25,18 @@ const FinesPage = () => {
   const [discountPercentage, setDiscountPercentage] = useState('');
   const [discountReason, setDiscountReason] = useState('');
 
-  // Define college structure
-  const collegePrograms = {
-    'CBM': ['BSHM', 'BSENTREP', 'BSTOURISM'],
-    'CCS': ['BSIT', 'BSCPE'],
-    'CTE': ['BSEDUC', 'BSCRIM', 'BSPOLSCI', 'BSFI']
-  };
-
-  // Get colleges that have students with fines
-  const colleges = Object.keys(collegePrograms).filter(college =>
-    fines.some(f => collegePrograms[college].includes(f.student?.course))
-  );
-
-  // Get programs based on selected college
-  const programs = collegeFilter === 'all'
-    ? [...new Set(fines.map(f => f.student?.course).filter(Boolean))]
-    : collegePrograms[collegeFilter] || [];
+  // Define available programs (matching EventAddModal)
+  const availablePrograms = [
+    'BSIT',
+    'BSCpE', 
+    'BSHM',
+    'BSPolSci',
+    'BSCrim',
+    'BSEd',
+    'BSTM',
+    'BSEntrep',
+    'BSFI'
+  ];
 
   useEffect(() => {
     fetchFines();
@@ -74,21 +71,23 @@ const FinesPage = () => {
     }
   };
 
-  // Filter fines based on college and program
+  // Filter fines based on program and search query
   const filteredFines = fines.filter(fine => {
     const studentCourse = fine.student?.course;
-    
-    // College filter
-    if (collegeFilter !== 'all') {
-      const collegePrograms_list = collegePrograms[collegeFilter] || [];
-      if (!collegePrograms_list.includes(studentCourse)) {
-        return false;
-      }
-    }
+    const studentName = `${fine.student?.first_name || ''} ${fine.student?.last_name || ''}`.toLowerCase();
+    const studentId = (fine.student?.student_id || '').toLowerCase();
     
     // Program filter
     if (programFilter !== 'all') {
       if (studentCourse !== programFilter) {
+        return false;
+      }
+    }
+    
+    // Search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      if (!studentName.includes(query) && !studentId.includes(query)) {
         return false;
       }
     }
@@ -308,25 +307,8 @@ const FinesPage = () => {
             </div>
           </div>
 
-          {/* College and Program Filters */}
+          {/* Program and Search Filters */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">College</label>
-              <select
-                value={collegeFilter}
-                onChange={(e) => {
-                  setCollegeFilter(e.target.value);
-                  setProgramFilter('all');
-                }}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              >
-                <option value="all">All Colleges</option>
-                <option value="CBM">CBM - College of Business and Management</option>
-                <option value="CCS">CCS - College of Computer Studies</option>
-                <option value="CTE">CTE - College of Teacher Education</option>
-              </select>
-            </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Program</label>
               <select
@@ -335,10 +317,26 @@ const FinesPage = () => {
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
               >
                 <option value="all">All Programs</option>
-                {programs.map(program => (
+                {availablePrograms.map(program => (
                   <option key={program} value={program}>{program}</option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Search Student</label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Search className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search by name or student ID..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+              </div>
             </div>
           </div>
 

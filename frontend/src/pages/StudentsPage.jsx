@@ -24,17 +24,23 @@ export default function StudentsPage() {
   const [collegeFilter, setCollegeFilter] = useState('all');
   const [programFilter, setProgramFilter] = useState('all');
 
-  // Define college structure
-  const collegePrograms = {
-    'CBM': ['BSHM', 'BSENTREP', 'BSTOURISM'],
-    'CCS': ['BSIT', 'BSCPE'],
-    'CTE': ['BSEDUC', 'BSCRIM', 'BSPOLSCI', 'BSFI']
-  };
+  // Define available programs (matching EventAddModal)
+  const availablePrograms = [
+    'BSIT',
+    'BSCpE', 
+    'BSHM',
+    'BSPolSci',
+    'BSCrim',
+    'BSEd',
+    'BSTM',
+    'BSEntrep',
+    'BSFI'
+  ];
 
-  // Get programs based on selected college
-  const programs = collegeFilter === 'all'
+  // Get programs for filter - either all unique courses from students or the predefined list
+  const programs = programFilter === 'all'
     ? [...new Set([...students, ...archived].map(s => s.course).filter(Boolean))]
-    : collegePrograms[collegeFilter] || [];
+    : availablePrograms;
 
   const fetchAll = () => {
     console.log('Fetching students...');

@@ -109,7 +109,7 @@ export default function EventAddModal({ open, onClose, onCreated }) {
               <option value="BSEd">BSEd - Bachelor of Science in Education</option>
               <option value="BSTM">BSTM - Bachelor of Science in Tourism Management</option>
               <option value="BSEntrep">BSEntrep - Bachelor of Science in Entrepreneurship</option>
-              <option value="BSFI">BSFI - Bachelor of Science in Finance</option>
+              <option value="BSFI">BSFI - Bachelor of Science in Fisheries</option>
               <option value="All Programs">All Programs</option>
             </select>
           </div>
