@@ -43,13 +43,28 @@ const FinesPage = () => {
 
   const fetchFines = async () => {
     try {
+      setLoading(true);
       const params = filter !== 'all' ? { status: filter } : {};
       const data = await getAllFines(params);
-      setFines(data.data || data);
+      console.log('Fines API raw response:', data);
+      
+      // Handle different response formats
+      let finesList = [];
+      if (Array.isArray(data)) {
+        finesList = data;
+      } else if (data.data && Array.isArray(data.data)) {
+        finesList = data.data;
+      } else if (data.fines && Array.isArray(data.fines)) {
+        finesList = data.fines;
+      }
+      
+      console.log('Processed fines list:', finesList);
+      setFines(finesList);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching fines:', error);
-      toast.error('Failed to load fines');
+      toast.error('Failed to load fines: ' + error.message);
+      setFines([]);
       setLoading(false);
     }
   };
@@ -79,10 +94,19 @@ const FinesPage = () => {
   const fetchStatistics = async () => {
     try {
       const data = await getFineStatistics();
+      console.log('Statistics API response:', data);
       setStats(data);
     } catch (error) {
       console.error('Error fetching statistics:', error);
-      toast.error('Failed to load statistics');
+      toast.error('Failed to load statistics: ' + error.message);
+      setStats({
+        total_unpaid: 0,
+        total_paid: 0,
+        total_waived: 0,
+        count_unpaid: 0,
+        count_paid: 0,
+        count_waived: 0
+      });
     }
   };
 
@@ -275,7 +299,12 @@ const FinesPage = () => {
 
           {/* Results count */}
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Showing {filteredFines.length} of {fines.length} fines
+            Showing {filteredFines.length} of {fines.length} late student fines
+            {fines.length === 0 && (
+              <span className="ml-2 text-amber-600 dark:text-amber-400">
+                • No fines generated yet. Check in late students or run sync script.
+              </span>
+            )}
           </div>
         </div>
 
@@ -296,8 +325,19 @@ const FinesPage = () => {
             <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
             {filteredFines.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-                    No late student fines found
+                  <td colSpan="7" className="px-6 py-12 text-center">
+                    <div className="flex flex-col items-center justify-center">
+                      <svg className="w-16 h-16 text-gray-300 dark:text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <p className="text-gray-500 dark:text-gray-400 font-medium mb-2">No late student fines found</p>
+                      <p className="text-sm text-gray-400 dark:text-gray-500 max-w-md text-center">
+                        {fines.length === 0 
+                          ? "No fines have been generated yet. Late students from attendance logs need to be synced. Contact admin to run the sync script."
+                          : "Try changing the filters above to see more results."
+                        }
+                      </p>
+                    </div>
                   </td>
                 </tr>
             ) : (
