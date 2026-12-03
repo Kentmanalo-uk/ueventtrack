@@ -151,13 +151,13 @@ export default function DashboardPage() {
               
               {/* Value */}
               <div className="mb-2">
-                <p className="text-4xl font-black text-gray-900 dark:text-white tracking-tight group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                <p className="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {data[card.key]}
                 </p>
               </div>
               
               {/* Label */}
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+              <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
                 {card.label}
               </p>
             </div>
@@ -190,13 +190,13 @@ export default function DashboardPage() {
               
               {/* Value */}
               <div className="mb-2">
-                <p className="text-4xl font-black text-gray-900 dark:text-white tracking-tight group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                <p className="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {card.prefix}{data[card.key]}{card.suffix}
                 </p>
               </div>
               
               {/* Label */}
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+              <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
                 {card.label}
               </p>
             </div>
@@ -229,13 +229,13 @@ export default function DashboardPage() {
               
               {/* Value */}
               <div className="mb-2">
-                <p className="text-4xl font-black text-gray-900 dark:text-white tracking-tight group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                <p className="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {card.prefix}{typeof data[card.key] === 'number' && card.prefix === '₱' ? data[card.key].toFixed(2) : data[card.key]}{card.suffix}
                 </p>
               </div>
               
               {/* Label */}
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+              <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
                 {card.label}
               </p>
             </div>

@@ -66,7 +66,7 @@ const AcademicYearsPage = () => {
     } else {
       setEditingYear(null);
       setFormData({
-        year_name: '',
+        year_name: 'S.Y. ',
         start_date: '',
         end_date: '',
         description: '',
@@ -429,7 +429,7 @@ const AcademicYearsPage = () => {
                   type="text"
                   value={formData.year_name}
                   onChange={(e) => setFormData({ ...formData, year_name: e.target.value })}
-                  placeholder="e.g., 2024-2025"
+                  placeholder="e.g., S.Y. 2024-2025"
                   className={`w-full px-4 py-2.5 border rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent ${
                     formErrors.year_name ? 'border-red-500' : 'border-gray-300 dark:border-gray-700'
                   }`}
@@ -437,6 +437,7 @@ const AcademicYearsPage = () => {
                 {formErrors.year_name && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.year_name}</p>
                 )}
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Format: S.Y. YYYY-YYYY</p>
               </div>
 
               {/* Date Range */}
