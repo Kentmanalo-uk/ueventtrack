@@ -31,9 +31,9 @@ class FineController extends Controller
             $query->where('event_id', $request->event_id);
         }
         
-        $fines = $query->latest()->paginate(20);
+        $fines = $query->latest()->get(); // Changed from paginate(20) to get() for now
         
-        return response()->json($fines);
+        return response()->json(['data' => $fines]);
     }
     
     /**
