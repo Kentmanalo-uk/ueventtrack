@@ -124,6 +124,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/academic-years/{id}/archive', [AcademicYearController::class, 'archive']);
         Route::delete('/academic-years/{id}', [AcademicYearController::class, 'destroy']);
 
+        // System Settings (admin/officer only)
+        Route::get('/settings/system', [\App\Http\Controllers\Settings\SystemSettingsController::class, 'index']);
+        Route::get('/settings/active-academic-year', [\App\Http\Controllers\Settings\SystemSettingsController::class, 'getActiveAcademicYear']);
+        Route::post('/settings/active-academic-year', [\App\Http\Controllers\Settings\SystemSettingsController::class, 'setActiveAcademicYear']);
+
         // Reports (admin/officer only)
         Route::get('/reports/event/{id}/pdf', [ReportController::class, 'exportPDF']);
         Route::get('/reports/event/{id}/excel', [ReportController::class, 'exportExcel']);

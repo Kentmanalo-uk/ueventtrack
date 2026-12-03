@@ -138,23 +138,44 @@ class AttendanceController extends Controller
             }
         }
 
-        // Determine late status
+        // Determine late status and session
         $eventStart = Carbon::parse($event->event_date->format('Y-m-d') . ' ' . $event->start_time);
         $status = $now->gt($eventStart) ? 'late' : 'present';
-
-        // Location verification
-        $locationVerified = false;
-        if ($request->location_lat && $request->location_lng && $event->venue_lat && $event->venue_lng) {
-            $distance = $this->haversine(
-                $request->location_lat,
-                $request->location_lng,
-                $event->venue_lat,
-                $event->venue_lng
-            );
-            $locationVerified = $distance <= $event->venue_radius;
+        
+        // Determine session if event has sessions enabled
+        $session = 'full_day';
+        $sessionStatus = $status;
+        $sessionCheckIn = null;
+        
+        if ($event->has_sessions) {
+            $currentTime = $now->format('H:i:s');
+            
+            // Check if in morning session window
+            if ($event->morning_check_in_start && $event->morning_check_in_end) {
+                if ($currentTime >= $event->morning_check_in_start && $currentTime <= $event->morning_check_in_end) {
+                    $session = 'morning';
+                    $sessionCheckIn = 'morning_check_in';
+                    
+                    // Check if late for morning
+                    $morningStart = Carbon::parse($event->event_date->format('Y-m-d') . ' ' . $event->morning_start);
+                    $sessionStatus = $now->gt($morningStart) ? 'late' : 'present';
+                }
+            }
+            
+            // Check if in afternoon session window
+            if ($event->afternoon_check_in_start && $event->afternoon_check_in_end) {
+                if ($currentTime >= $event->afternoon_check_in_start && $currentTime <= $event->afternoon_check_in_end) {
+                    $session = 'afternoon';
+                    $sessionCheckIn = 'afternoon_check_in';
+                    
+                    // Check if late for afternoon
+                    $afternoonStart = Carbon::parse($event->event_date->format('Y-m-d') . ' ' . $event->afternoon_start);
+                    $sessionStatus = $now->gt($afternoonStart) ? 'late' : 'present';
+                }
+            }
         }
 
-        $attendance = Attendance::create([
+        $attendanceData = [
             'student_id' => $student->id,
             'event_id' => $event->id,
             'check_in_time' => Carbon::now(),
@@ -163,7 +184,19 @@ class AttendanceController extends Controller
             'location_lng' => $request->location_lng,
             'location_verified' => $locationVerified,
             'status' => $status,
-        ]);
+            'session' => $session,
+        ];
+        
+        // Set session-specific check-in time
+        if ($sessionCheckIn === 'morning_check_in') {
+            $attendanceData['morning_check_in'] = Carbon::now();
+            $attendanceData['morning_status'] = $sessionStatus;
+        } elseif ($sessionCheckIn === 'afternoon_check_in') {
+            $attendanceData['afternoon_check_in'] = Carbon::now();
+            $attendanceData['afternoon_status'] = $sessionStatus;
+        }
+
+        $attendance = Attendance::create($attendanceData);
 
         // Auto-generate fine for late check-in
         if ($status === 'late') {

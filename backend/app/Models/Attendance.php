@@ -27,6 +27,14 @@ class Attendance extends Model
         'location_lng',
         'location_verified',
         'status',
+        // Session support
+        'session',
+        'morning_check_in',
+        'morning_check_out',
+        'afternoon_check_in',
+        'afternoon_check_out',
+        'morning_status',
+        'afternoon_status',
     ];
 
     protected function casts(): array
@@ -43,6 +51,11 @@ class Attendance extends Model
             'location_lat' => 'double',
             'location_lng' => 'double',
             'location_verified' => 'boolean',
+            // Session casts
+            'morning_check_in' => 'datetime',
+            'morning_check_out' => 'datetime',
+            'afternoon_check_in' => 'datetime',
+            'afternoon_check_out' => 'datetime',
         ];
     }
 

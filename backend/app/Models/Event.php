@@ -25,6 +25,16 @@ class Event extends Model
         'status',
         'created_by',
         'academic_year_id',
+        // Session support
+        'has_sessions',
+        'morning_start',
+        'morning_end',
+        'morning_check_in_start',
+        'morning_check_in_end',
+        'afternoon_start',
+        'afternoon_end',
+        'afternoon_check_in_start',
+        'afternoon_check_in_end',
     ];
 
     protected function casts(): array
@@ -34,6 +44,7 @@ class Event extends Model
             'venue_lat' => 'double',
             'venue_lng' => 'double',
             'venue_radius' => 'integer',
+            'has_sessions' => 'boolean',
         ];
     }
 

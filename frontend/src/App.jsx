@@ -21,6 +21,7 @@ import ArchivePage from './pages/ArchivePage';
 import UsersPage from './pages/UsersPage';
 import AuditLogPage from './pages/AuditLogPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
+import SettingsPage from './pages/SettingsPage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
 import StudentAttendancePage from './pages/StudentAttendancePage';
 import StudentEventsPage from './pages/StudentEventsPage';
@@ -64,6 +65,7 @@ export default function App() {
                   <Route path="/users" element={<UsersPage />} />
                   <Route path="/audit-logs" element={<AuditLogPage />} />
                   <Route path="/announcements" element={<AnnouncementsPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/officer-registrations" element={<OfficerRegistrationsPage />} />
                 </Route>
 
