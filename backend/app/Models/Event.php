@@ -18,6 +18,8 @@ class Event extends Model
         'event_type',
         'check_in_start',
         'check_in_end',
+        'check_out_start',
+        'check_out_end',
         'venue',
         'venue_lat',
         'venue_lng',
