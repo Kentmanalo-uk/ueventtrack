@@ -165,6 +165,26 @@ class AttendanceController extends Controller
             'status' => $status,
         ]);
 
+        // Auto-generate fine for late check-in
+        if ($status === 'late') {
+            \App\Models\Fine::create([
+                'student_id' => $student->id,
+                'event_id' => $event->id,
+                'academic_year_id' => $event->academic_year_id,
+                'semester' => $this->determineSemester(Carbon::parse($event->event_date)),
+                'period' => $event->event_type ?? 'whole_day',
+                'violation_type' => 'late',
+                'amount' => 25.00, // ₱25 fine for late attendance
+                'payment_status' => 'unpaid',
+            ]);
+
+            \Log::info('Fine created for late check-in', [
+                'student_id' => $student->student_id,
+                'event_id' => $request->event_id,
+                'amount' => 25.00,
+            ]);
+        }
+
         // Log successful check-in
         \Log::info('Check-in successful', [
             'student_id' => $student->student_id,
@@ -297,5 +317,25 @@ class AttendanceController extends Controller
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
 
         return $earthRadius * $c;
+    }
+
+    /**
+     * Determine semester based on event date
+     * Philippine academic calendar:
+     * - 1st Semester: August - December
+     * - 2nd Semester: January - May  
+     * - Summer: June - July
+     */
+    private function determineSemester(Carbon $eventDate): string
+    {
+        $month = $eventDate->month;
+        
+        if ($month >= 8 && $month <= 12) {
+            return '1st';
+        } elseif ($month >= 1 && $month <= 5) {
+            return '2nd';
+        } else {
+            return 'summer';
+        }
     }
 }
