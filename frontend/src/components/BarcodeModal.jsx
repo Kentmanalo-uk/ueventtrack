@@ -12,26 +12,16 @@ export default function BarcodeModal({ event, onClose }) {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(0);
-  const [lastScanTime, setLastScanTime] = useState(null);
   const intervalRef = useRef(null);
-  const pollIntervalRef = useRef(null);
 
   useEffect(() => {
     if (event) {
       fetchBarcode();
-      
-      // Poll for barcode changes every 3 seconds to detect scans
-      pollIntervalRef.current = setInterval(() => {
-        checkForBarcodeRefresh();
-      }, 3000);
     }
     
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
-      }
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
       }
     };
   }, [event]);
@@ -69,51 +59,6 @@ export default function BarcodeModal({ event, onClose }) {
       toast.error('Failed to load event barcode');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const checkForBarcodeRefresh = async () => {
-    if (!event || loading || refreshing) return;
-    
-    try {
-      const data = await getEventBarcode(event.id);
-      
-      console.log('Polling barcode:', {
-        currentToken: barcodeData?.token?.substring(0, 20),
-        newToken: data.token?.substring(0, 20),
-        tokensMatch: barcodeData?.token === data.token,
-        scanCount: data.scan_count,
-      });
-      
-      // Check if token changed (indicates a scan happened)
-      if (barcodeData && data.token !== barcodeData.token) {
-        console.log('Token changed! Barcode was refreshed');
-        
-        // Prevent spam by checking if last notification was within 5 seconds
-        const now = new Date();
-        if (!lastScanTime || (now - lastScanTime) > 5000) {
-          setBarcodeData(data);
-          setTimeRemaining(data.remaining_minutes * 60);
-          setLastScanTime(now);
-          
-          // Show notification that barcode was refreshed due to scan
-          toast.info('🔄 Barcode refreshed - student checked in!', {
-            position: 'top-center',
-            autoClose: 2000,
-          });
-        } else {
-          // Still update data, just don't show notification
-          setBarcodeData(data);
-          setTimeRemaining(data.remaining_minutes * 60);
-        }
-      } else if (barcodeData && data.remaining_minutes !== barcodeData.remaining_minutes) {
-        // Just update the time remaining without notification
-        setBarcodeData(data);
-        setTimeRemaining(data.remaining_minutes * 60);
-      }
-    } catch (error) {
-      // Silently fail polling errors
-      console.error('Error checking barcode refresh:', error);
     }
   };
 
@@ -228,58 +173,35 @@ export default function BarcodeModal({ event, onClose }) {
             <>
               {/* Dynamic Barcode Status */}
               {barcodeData && (
-                <>
-                  <div className="mb-5 flex items-center justify-between p-3.5 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-purple-500 flex items-center justify-center flex-shrink-0">
-                        <svg className="w-5 h-5 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                        </svg>
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-purple-900 dark:text-purple-100">Dynamic Security Barcode</p>
-                        <p className="text-xs text-purple-700 dark:text-purple-300">
-                          Expires in: <span className="font-mono font-semibold">{formatTimeRemaining(timeRemaining)}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={handleRefresh}
-                      disabled={refreshing}
-                      className="px-3 py-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-all flex items-center gap-1.5 text-xs font-medium"
-                    >
-                      <svg className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                <div className="mb-5 flex items-center justify-between p-3.5 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-purple-500 flex items-center justify-center flex-shrink-0">
+                      <svg className="w-5 h-5 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
-                      {refreshing ? 'Refreshing...' : 'Refresh Now'}
-                    </button>
-                  </div>
-
-                  {/* Last Scan Indicator */}
-                  {lastScanTime && (
-                    <div className="mb-5 p-3 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg border border-green-200 dark:border-green-800 animate-pulse">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                          <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-xs font-semibold text-green-900 dark:text-green-100">
-                            Student Checked In!
-                          </p>
-                          <p className="text-xs text-green-700 dark:text-green-300">
-                            Barcode refreshed at {lastScanTime.toLocaleTimeString()}
-                          </p>
-                        </div>
-                      </div>
                     </div>
-                  )}
-                </>
+                    <div>
+                      <p className="text-xs font-semibold text-purple-900 dark:text-purple-100">Dynamic Security Barcode</p>
+                      <p className="text-xs text-purple-700 dark:text-purple-300">
+                        Expires in: <span className="font-mono font-semibold">{formatTimeRemaining(timeRemaining)}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                    className="px-3 py-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-all flex items-center gap-1.5 text-xs font-medium"
+                  >
+                    <svg className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    {refreshing ? 'Refreshing...' : 'Refresh Now'}
+                  </button>
+                </div>
               )}
 
               {/* Barcode Display - Compact and centered for easy scanning */}
-              <div className={`bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 py-8 px-12 mb-5 transition-all duration-500 ${lastScanTime ? 'ring-2 ring-green-400 shadow-lg' : ''}`}>
+              <div className="bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 py-8 px-12 mb-5">
                 <div className="barcode-display flex justify-center items-center mb-4">
                   <div className="inline-block bg-white p-6 rounded-lg shadow-md">
                     <div className="flex justify-center" style={{ maxWidth: '100%', overflow: 'hidden' }}>
@@ -315,7 +237,7 @@ export default function BarcodeModal({ event, onClose }) {
                   </div>
                   <div className="flex items-center justify-center gap-4 mt-2">
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      ⚠️ Barcode refreshes after each scan
+                      ⚠️ Barcode expires after 15 minutes
                     </p>
                     {barcodeData?.scan_count > 0 && (
                       <p className="text-xs font-semibold text-green-600 dark:text-green-400">
@@ -341,13 +263,13 @@ export default function BarcodeModal({ event, onClose }) {
                     <svg className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                     </svg>
-                    <span>Display this page on a screen/tablet at the event entrance (DO NOT print)</span>
+                    <span>Display this page on a screen/tablet at the event entrance</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <svg className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                     </svg>
-                    <span>Barcode automatically changes after each student scans (prevents screenshot reuse)</span>
+                    <span>Barcode remains valid for 15 minutes (refresh manually if needed)</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <svg className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
@@ -359,7 +281,7 @@ export default function BarcodeModal({ event, onClose }) {
                     <svg className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                     </svg>
-                    <span>Monitor real-time check-ins - this screen updates when students scan</span>
+                    <span>Monitor check-ins through the Live Attendance dashboard</span>
                   </li>
                 </ul>
               </div>

@@ -99,34 +99,22 @@ class EventDynamicBarcodeService
                 ];
             }
             
-            // Increment scan count and auto-refresh barcode after successful scan
-            $currentScanCount = $event->barcode_scan_count + 1;
+            // Increment scan count (but DON'T refresh barcode after scan)
+            $event->increment('barcode_scan_count');
             
-            // Generate new barcode token
-            $newToken = static::generateEventBarcode($event, $event->barcode_refresh_minutes ?? 15);
-            
-            // Update scan count along with the new token (single update)
-            $event->update([
-                'barcode_scan_count' => $currentScanCount,
-            ]);
-            
-            // Refresh event model to ensure we have latest data
-            $event = $event->fresh();
-            
-            \Log::info('Event barcode validated and refreshed after scan', [
+            \Log::info('Event barcode validated successfully (not refreshed)', [
                 'event_id' => $eventId,
                 'event_name' => $event->event_name,
-                'scan_count' => $event->barcode_scan_count,
-                'old_token' => $token,
-                'new_token' => $newToken,
+                'scan_count' => $event->barcode_scan_count + 1,
+                'token' => $token,
             ]);
             
             return [
                 'event_id' => $eventId,
                 'valid' => true,
                 'event' => $event,
-                'barcode_refreshed' => true,
-                'message' => 'Check-in successful. Event barcode has been refreshed.',
+                'barcode_refreshed' => false,
+                'message' => 'Check-in successful.',
             ];
             
         } catch (\Exception $e) {
