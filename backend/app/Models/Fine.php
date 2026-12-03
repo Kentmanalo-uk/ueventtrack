@@ -28,6 +28,7 @@ class Fine extends Model
         'waived_by',
         'waiver_reason',
         'notes',
+        'description',
     ];
 
     protected function casts(): array

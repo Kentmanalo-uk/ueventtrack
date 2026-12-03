@@ -109,7 +109,8 @@ chown -R username:username storage bootstrap/cache
 **Solution:** 
 1. Check if Git pulled the latest code:
    ```bash
-   git log -1  # Should show commit "816a615 system updates"
+   git log -1  # Should show latest commit
+   # Latest: "3fe62f4 revert: Remove auto-refresh barcode behavior"
    git pull origin main  # Pull latest if needed
    ```
 

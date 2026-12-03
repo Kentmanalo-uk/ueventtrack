@@ -373,14 +373,16 @@ class AttendanceController extends Controller
                 'semester' => $this->determineSemester(Carbon::parse($event->event_date)),
                 'period' => $event->event_type ?? 'whole_day',
                 'violation_type' => 'late',
-                'amount' => 25.00, // ₱25 fine for late attendance
+                'amount' => 50.00, // ₱50 fine for late attendance
                 'payment_status' => 'unpaid',
+                'description' => 'Late attendance fine for ' . $event->event_name,
             ]);
 
             \Log::info('Fine created for late check-in', [
                 'student_id' => $student->student_id,
                 'event_id' => $request->event_id,
-                'amount' => 25.00,
+                'event_name' => $event->event_name,
+                'amount' => 50.00,
             ]);
         }
 
