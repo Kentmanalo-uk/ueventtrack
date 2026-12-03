@@ -103,26 +103,105 @@ export default function AttendanceReportPage() {
 
   const handleDownloadCSV = () => {
     if (!reportData) return;
+    
+    const currentDate = new Date().toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    
     let csvContent = '';
+    
     if (viewMode === 'overall') {
-      csvContent = 'Event Name,Date,Venue,Present,Late,Absent,Attendance Rate\n';
+      // Add header with metadata
+      csvContent = `"U-EventTrack Attendance Report"\n`;
+      csvContent += `"Report Type:","Overall Summary"\n`;
+      csvContent += `"Generated:","${currentDate}"\n`;
+      csvContent += `"Period:","${period}"\n`;
+      if (selectedAcademicYear) {
+        const academicYear = academicYears.find(y => y.id.toString() === selectedAcademicYear);
+        csvContent += `"Academic Year:","${academicYear?.year_name || 'N/A'}"\n`;
+      }
+      csvContent += `\n`;
+      
+      // Summary statistics
+      csvContent += `"Summary Statistics"\n`;
+      csvContent += `"Total Events:","${reportData.events?.length || 0}"\n`;
+      csvContent += `"Total Students:","${reportData.total_students || 0}"\n`;
+      csvContent += `"Present:","${reportData.summary?.present || 0}"\n`;
+      csvContent += `"Late:","${reportData.summary?.late || 0}"\n`;
+      csvContent += `"Absent:","${reportData.summary?.absent || 0}"\n`;
+      csvContent += `"Attendance Rate:","${reportData.summary?.attendance_rate || 0}%"\n`;
+      csvContent += `\n`;
+      
+      // Event details table
+      csvContent += `"Event Name","Date","Venue","Present","Late","Absent","Attendance Rate"\n`;
       reportData.events.forEach(event => {
-        csvContent += `"${event.event_name}","${event.event_date}","${event.venue}",${event.present},${event.late},${event.absent},${event.attendance_rate}%\n`;
+        const eventDate = new Date(event.event_date).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+        csvContent += `"${event.event_name}","${eventDate}","${event.venue}",${event.present},${event.late},${event.absent},"${event.attendance_rate}%"\n`;
       });
     } else {
-      csvContent = 'Student ID,Last Name,First Name,Course,Year Level,Status,Check In Time,Check Out Time,Verification Method\n';
+      // Event-specific report
+      csvContent = `"U-EventTrack Attendance Report"\n`;
+      csvContent += `"Report Type:","Event-Specific Report"\n`;
+      csvContent += `"Generated:","${currentDate}"\n`;
+      if (reportData.event) {
+        csvContent += `"Event Name:","${reportData.event.name}"\n`;
+        csvContent += `"Event Date:","${new Date(reportData.event.date).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        })}"\n`;
+        csvContent += `"Venue:","${reportData.event.venue || 'N/A'}"\n`;
+      }
+      csvContent += `\n`;
+      
+      // Summary statistics
+      csvContent += `"Summary Statistics"\n`;
+      csvContent += `"Total Students:","${reportData.summary?.total_students || 0}"\n`;
+      csvContent += `"Present:","${reportData.summary?.present || 0}"\n`;
+      csvContent += `"Late:","${reportData.summary?.late || 0}"\n`;
+      csvContent += `"Absent:","${reportData.summary?.absent || 0}"\n`;
+      csvContent += `"Attendance Rate:","${reportData.summary?.attendance_rate || 0}%"\n`;
+      csvContent += `\n`;
+      
+      // Student details table
+      csvContent += `"Student ID","Last Name","First Name","Course","Year Level","Status","Check In Time","Verification Method"\n`;
       reportData.attendances.forEach(att => {
-        csvContent += `"${att.student_id}","${att.last_name}","${att.first_name}","${att.course}",${att.year_level},"${att.status}","${att.check_in_time || ''}","${att.check_out_time || ''}","${att.verification_method || ''}"\n`;
+        const checkInTime = att.check_in_time 
+          ? new Date(att.check_in_time).toLocaleString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          : 'N/A';
+        csvContent += `"${att.student_id}","${att.last_name}","${att.first_name}","${att.course}","${att.year_level}","${att.status}","${checkInTime}","${att.verification_method || 'N/A'}"\n`;
       });
     }
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `attendance_report_${viewMode}_${new Date().toISOString().split('T')[0]}.csv`;
+    
+    // Create filename with date
+    const fileDate = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const fileName = viewMode === 'overall' 
+      ? `Attendance_Report_Overall_${fileDate}.csv`
+      : `Attendance_Report_${reportData.event?.name.replace(/[^a-z0-9]/gi, '_')}_${fileDate}.csv`;
+    
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Report downloaded');
+    toast.success('Report downloaded: ' + fileName);
   };
 
   const getFilteredData = () => {
