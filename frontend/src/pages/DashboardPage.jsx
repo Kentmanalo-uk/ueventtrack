@@ -133,15 +133,15 @@ export default function DashboardPage() {
             key={card.key}
             onClick={() => navigate(card.href)}
             style={{ animationDelay: `${i * 0.07}s` }}
-            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
+            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
           >
             {/* Gradient background on hover */}
             <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent dark:from-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
             
             <div className="relative">
               {/* Icon and Arrow */}
-              <div className="flex items-start justify-between mb-4">
-                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-3 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
+              <div className="flex items-start justify-between mb-3">
+                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-2.5 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
                   {card.icon}
                 </div>
                 <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-green-500 dark:group-hover:text-green-400 group-hover:translate-x-1 transition-all duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -151,13 +151,13 @@ export default function DashboardPage() {
               
               {/* Value */}
               <div className="mb-2">
-                <p className="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                <p className="text-3xl font-normal text-gray-900 dark:text-white leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {data[card.key]}
                 </p>
               </div>
               
               {/* Label */}
-              <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
                 {card.label}
               </p>
             </div>
@@ -172,15 +172,15 @@ export default function DashboardPage() {
             key={card.key}
             onClick={() => navigate(card.href)}
             style={{ animationDelay: `${(i + 5) * 0.07}s` }}
-            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
+            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
           >
             {/* Gradient background on hover */}
             <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent dark:from-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
             
             <div className="relative">
               {/* Icon and Arrow */}
-              <div className="flex items-start justify-between mb-4">
-                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-3 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
+              <div className="flex items-start justify-between mb-3">
+                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-2.5 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
                   {card.icon}
                 </div>
                 <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-green-500 dark:group-hover:text-green-400 group-hover:translate-x-1 transition-all duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -190,13 +190,13 @@ export default function DashboardPage() {
               
               {/* Value */}
               <div className="mb-2">
-                <p className="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                <p className="text-3xl font-normal text-gray-900 dark:text-white leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {card.prefix}{data[card.key]}{card.suffix}
                 </p>
               </div>
               
               {/* Label */}
-              <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
                 {card.label}
               </p>
             </div>
@@ -211,15 +211,15 @@ export default function DashboardPage() {
             key={card.key}
             onClick={() => navigate(card.href)}
             style={{ animationDelay: `${(i + 8) * 0.07}s` }}
-            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
+            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
           >
             {/* Gradient background on hover */}
             <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent dark:from-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
             
             <div className="relative">
               {/* Icon and Arrow */}
-              <div className="flex items-start justify-between mb-4">
-                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-3 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
+              <div className="flex items-start justify-between mb-3">
+                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-2.5 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
                   {card.icon}
                 </div>
                 <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-green-500 dark:group-hover:text-green-400 group-hover:translate-x-1 transition-all duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -229,13 +229,13 @@ export default function DashboardPage() {
               
               {/* Value */}
               <div className="mb-2">
-                <p className="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                <p className="text-3xl font-normal text-gray-900 dark:text-white leading-none group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {card.prefix}{typeof data[card.key] === 'number' && card.prefix === '₱' ? data[card.key].toFixed(2) : data[card.key]}{card.suffix}
                 </p>
               </div>
               
               {/* Label */}
-              <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
                 {card.label}
               </p>
             </div>
