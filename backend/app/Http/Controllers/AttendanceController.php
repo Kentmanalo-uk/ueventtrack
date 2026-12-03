@@ -60,11 +60,41 @@ class AttendanceController extends Controller
 
         $event = Event::findOrFail($request->event_id);
 
-        // Find student by student_id, barcode, or email
-        $student = Student::where('student_id', $request->student_identifier)
-            ->orWhere('barcode', $request->student_identifier)
-            ->orWhere('email', $request->student_identifier)
-            ->first();
+        // Find student by dynamic token first, then fallback to static barcode
+        $student = null;
+        $usedDynamicBarcode = false;
+        
+        // Try dynamic barcode validation first
+        $dynamicResult = \App\Services\DynamicBarcodeService::validateDynamicBarcode($request->student_identifier);
+        
+        if ($dynamicResult && $dynamicResult['valid']) {
+            $student = $dynamicResult['student'];
+            $usedDynamicBarcode = true;
+            
+            \Log::info('Dynamic barcode used for check-in', [
+                'student_id' => $student->student_id,
+                'student_name' => $student->first_name . ' ' . $student->last_name,
+            ]);
+        } else if ($dynamicResult && !$dynamicResult['valid']) {
+            // Dynamic barcode exists but invalid (expired or reused)
+            $student = Student::find($dynamicResult['student_id']);
+            
+            return response()->json([
+                'message' => $dynamicResult['reason'] === 'TOKEN_EXPIRED' 
+                    ? 'Your barcode has expired. Please generate a new one from your student portal.'
+                    : 'This barcode has already been used or is invalid. Please generate a new one.',
+                'error' => $dynamicResult['reason'],
+                'student_name' => $student ? $student->first_name . ' ' . $student->last_name : null,
+            ], 422);
+        }
+        
+        // Fallback to static barcode/student_id/email
+        if (!$student) {
+            $student = Student::where('student_id', $request->student_identifier)
+                ->orWhere('barcode', $request->student_identifier)
+                ->orWhere('email', $request->student_identifier)
+                ->first();
+        }
 
         if (!$student) {
             // Log failed attempt
@@ -237,6 +267,16 @@ class AttendanceController extends Controller
         }
 
         $attendance = Attendance::create($attendanceData);
+        
+        // Invalidate dynamic barcode after successful use (one-time use)
+        if ($usedDynamicBarcode) {
+            \App\Services\DynamicBarcodeService::invalidateBarcode($student);
+            
+            \Log::info('Dynamic barcode invalidated after successful check-in', [
+                'student_id' => $student->student_id,
+                'event_id' => $request->event_id,
+            ]);
+        }
 
         // Auto-generate fine for late check-in
         if ($status === 'late') {

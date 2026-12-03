@@ -25,6 +25,9 @@ class Student extends Model
         'status',
         'archived',
         'academic_year_id',
+        'barcode_token',
+        'barcode_token_expires_at',
+        'barcode_scan_count',
     ];
 
     protected $hidden = [
@@ -37,6 +40,7 @@ class Student extends Model
             'archived'         => 'boolean',
             'year_level'        => 'integer',
             'face_enrolled_at'  => 'datetime',
+            'barcode_token_expires_at' => 'datetime',
         ];
     }
 

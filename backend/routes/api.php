@@ -48,6 +48,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Check-in (available to all authenticated users - students, officers, admins)
     Route::post('/checkin', [AttendanceController::class, 'processCheckin']);
+    
+    // Dynamic Barcode (Student only)
+    Route::post('/student/barcode/generate', [\App\Http\Controllers\DynamicBarcodeController::class, 'generate']);
+    Route::get('/student/barcode/status', [\App\Http\Controllers\DynamicBarcodeController::class, 'status']);
+    Route::post('/student/barcode/regenerate', [\App\Http\Controllers\DynamicBarcodeController::class, 'regenerate']);
 
     // Presence Monitoring (available to all authenticated users)
     Route::get('/presence/my-status', [\App\Http\Controllers\PresenceMonitoringController::class, 'getMyPresenceStatus']);
