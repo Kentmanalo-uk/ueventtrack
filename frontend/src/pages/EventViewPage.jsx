@@ -82,6 +82,7 @@ export default function EventViewPage() {
             <div><dt className="text-gray-500">Date</dt><dd className="font-medium">{event.event_date}</dd></div>
             <div><dt className="text-gray-500">Time</dt><dd className="font-medium">{event.start_time} - {event.end_time}</dd></div>
             <div><dt className="text-gray-500">Venue</dt><dd className="font-medium">{event.venue}</dd></div>
+            {event.program && <div><dt className="text-gray-500">Program</dt><dd className="font-medium">{event.program}</dd></div>}
             <div><dt className="text-gray-500">Status</dt><dd>
               <span className={`px-2 py-1 rounded text-xs ${statusColors[event.status]}`}>{event.status}</span>
             </dd></div>
@@ -100,6 +101,35 @@ export default function EventViewPage() {
         </div>
       </div>
 
+      {/* Program Distribution */}
+      {event.attendances?.length > 0 && (
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-green-300 mb-6">
+          <h3 className="font-semibold text-gray-900 mb-4">Program Distribution</h3>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {(() => {
+              // Calculate program distribution
+              const programCounts = event.attendances.reduce((acc, a) => {
+                const program = a.student?.course?.toUpperCase() || 'Unknown';
+                acc[program] = (acc[program] || 0) + 1;
+                return acc;
+              }, {});
+              
+              return Object.entries(programCounts)
+                .sort(([, a], [, b]) => b - a)
+                .map(([program, count]) => (
+                  <div key={program} className="bg-blue-50 p-4 rounded-lg border border-blue-200 text-center">
+                    <div className="text-xs font-medium text-gray-600 mb-1">{program}</div>
+                    <div className="text-3xl font-bold text-blue-600">{count}</div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {((count / event.attendances.length) * 100).toFixed(0)}%
+                    </div>
+                  </div>
+                ));
+            })()}
+          </div>
+        </div>
+      )}
+
       <div className="bg-white p-6 rounded-xl shadow-sm border border-green-300">
         <h3 className="font-semibold text-gray-900 mb-4">Attendees</h3>
         <div className="overflow-x-auto">
@@ -108,6 +138,8 @@ export default function EventViewPage() {
               <tr>
                 <th className="px-3 py-2 text-left">Student ID</th>
                 <th className="px-3 py-2 text-left">Name</th>
+                <th className="px-3 py-2 text-left">Program</th>
+                <th className="px-3 py-2 text-left">Year Level</th>
                 <th className="px-3 py-2 text-left">Check-in Time</th>
                 <th className="px-3 py-2 text-left">Status</th>
                 <th className="px-3 py-2 text-left">Method</th>
@@ -116,8 +148,14 @@ export default function EventViewPage() {
             <tbody className="divide-y">
               {event.attendances?.map(a => (
                 <tr key={a.id}>
-                  <td className="px-3 py-2">MBC2023-{a.student?.student_id}</td>
+                  <td className="px-3 py-2">{a.student?.student_id}</td>
                   <td className="px-3 py-2">{a.student?.first_name} {a.student?.last_name}</td>
+                  <td className="px-3 py-2">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-700">
+                      {a.student?.course?.toUpperCase() || 'N/A'}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">{a.student?.year_level || 'N/A'}</td>
                   <td className="px-3 py-2">{new Date(a.check_in_time).toLocaleString()}</td>
                   <td className="px-3 py-2">
                     <span className={`px-2 py-1 rounded text-xs ${a.status === 'present' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
@@ -128,7 +166,7 @@ export default function EventViewPage() {
                 </tr>
               ))}
               {!event.attendances?.length && (
-                <tr><td colSpan={5} className="px-3 py-4 text-center text-gray-500">No attendees yet.</td></tr>
+                <tr><td colSpan={7} className="px-3 py-4 text-center text-gray-500">No attendees yet.</td></tr>
               )}
             </tbody>
           </table>

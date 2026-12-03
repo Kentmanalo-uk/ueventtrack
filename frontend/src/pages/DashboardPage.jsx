@@ -34,6 +34,30 @@ const statCardConfig = [
   )},
 ];
 
+const attendanceStatsConfig = [
+  { key: 'totalPresent', label: 'Present', href: '/attendance', iconBg: 'bg-green-100', iconColor: 'text-green-600', icon: (
+    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+  )},
+  { key: 'totalLate', label: 'Late Arrivals', href: '/attendance', iconBg: 'bg-yellow-100', iconColor: 'text-yellow-600', icon: (
+    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+  )},
+  { key: 'attendanceRate', label: 'Attendance Rate', href: '/attendance', iconBg: 'bg-blue-100', iconColor: 'text-blue-600', icon: (
+    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+  ), suffix: '%' },
+];
+
+const fineStatsConfig = [
+  { key: 'totalFinesCollected', label: 'Fines Collected', href: '/fines', iconBg: 'bg-green-100', iconColor: 'text-green-600', icon: (
+    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+  ), prefix: '₱' },
+  { key: 'totalFinesUnpaid', label: 'Fines Unpaid', href: '/fines', iconBg: 'bg-red-100', iconColor: 'text-red-600', icon: (
+    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+  ), prefix: '₱' },
+  { key: 'unpaidFineCount', label: 'Unpaid Count', href: '/fines', iconBg: 'bg-orange-100', iconColor: 'text-orange-600', icon: (
+    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" /></svg>
+  )},
+];
+
 const REFRESH_INTERVAL_MS = 30_000;
 
 export default function DashboardPage() {
@@ -102,8 +126,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+      {/* Main Stat cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         {statCardConfig.map((card, i) => (
           <button
             key={card.key}
@@ -129,6 +153,84 @@ export default function DashboardPage() {
               <div className="mb-2">
                 <p className="text-4xl font-black text-gray-900 dark:text-white tracking-tight group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
                   {data[card.key]}
+                </p>
+              </div>
+              
+              {/* Label */}
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+                {card.label}
+              </p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Attendance Statistics */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        {attendanceStatsConfig.map((card, i) => (
+          <button
+            key={card.key}
+            onClick={() => navigate(card.href)}
+            style={{ animationDelay: `${(i + 5) * 0.07}s` }}
+            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
+          >
+            {/* Gradient background on hover */}
+            <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent dark:from-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+            
+            <div className="relative">
+              {/* Icon and Arrow */}
+              <div className="flex items-start justify-between mb-4">
+                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-3 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
+                  {card.icon}
+                </div>
+                <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-green-500 dark:group-hover:text-green-400 group-hover:translate-x-1 transition-all duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              
+              {/* Value */}
+              <div className="mb-2">
+                <p className="text-4xl font-black text-gray-900 dark:text-white tracking-tight group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                  {card.prefix}{data[card.key]}{card.suffix}
+                </p>
+              </div>
+              
+              {/* Label */}
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors duration-200">
+                {card.label}
+              </p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Fine Statistics */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        {fineStatsConfig.map((card, i) => (
+          <button
+            key={card.key}
+            onClick={() => navigate(card.href)}
+            style={{ animationDelay: `${(i + 8) * 0.07}s` }}
+            className="group animate-staggerIn bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm hover:shadow-lg border-2 border-green-200 dark:border-gray-800 hover:border-green-400 dark:hover:border-green-600 transition-all duration-200 text-left w-full cursor-pointer relative overflow-hidden"
+          >
+            {/* Gradient background on hover */}
+            <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent dark:from-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+            
+            <div className="relative">
+              {/* Icon and Arrow */}
+              <div className="flex items-start justify-between mb-4">
+                <div className={`${card.iconBg} ${card.iconColor} dark:bg-opacity-20 rounded-xl p-3 shadow-sm group-hover:scale-110 group-hover:shadow-md transition-all duration-200`}>
+                  {card.icon}
+                </div>
+                <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-green-500 dark:group-hover:text-green-400 group-hover:translate-x-1 transition-all duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              
+              {/* Value */}
+              <div className="mb-2">
+                <p className="text-4xl font-black text-gray-900 dark:text-white tracking-tight group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-200">
+                  {card.prefix}{typeof data[card.key] === 'number' && card.prefix === '₱' ? data[card.key].toFixed(2) : data[card.key]}{card.suffix}
                 </p>
               </div>
               

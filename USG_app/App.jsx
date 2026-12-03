@@ -1242,15 +1242,33 @@ export default function App() {
 
   const performCheckin = async (eventId, studentIdentifier) => {
     try {
-      // Call the check-in API
+      // Get current location
+      let currentLocation = null;
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          });
+          currentLocation = {
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+          };
+        }
+      } catch (locError) {
+        console.log('Location error:', locError);
+        // Continue without location if it fails
+      }
+
+      // Call the check-in API with location
       const response = await axios.post(
         `${API_URL}/checkin`,
         {
           student_identifier: studentIdentifier,
           event_id: eventId,
           verification_method: 'barcode',
-          location_lat: null,
-          location_lng: null,
+          location_lat: currentLocation?.latitude || null,
+          location_lng: currentLocation?.longitude || null,
         },
         {
           headers: {
@@ -1261,13 +1279,14 @@ export default function App() {
 
       if (response.data.attendance) {
         const status = response.data.status === 'late' ? '(Late)' : '';
+        const locationVerified = response.data.attendance.location_verified;
         
         // Start background location tracking
         await startBackgroundLocationTracking(eventId);
         
         Alert.alert(
           'Check-in Successful!',
-          `You have been checked in ${status}\n\n📍 Automatic attendance tracking is now active. Keep the app running in the background.`,
+          `You have been checked in ${status}\n\n${locationVerified ? '✓ Location verified - You are at the venue' : '⚠️ Location could not be verified'}\n\n📍 Automatic attendance tracking is now active. Keep the app running in the background.`,
           [
             {
               text: 'OK',
@@ -1300,6 +1319,17 @@ export default function App() {
         Alert.alert(
           'Student Not Found',
           'Your student record was not found. Please contact the administrator.'
+        );
+      } else if (error.response?.data?.error === 'LOCATION_VERIFICATION_FAILED') {
+        const details = error.response.data.details;
+        Alert.alert(
+          'Location Verification Failed',
+          `You must be at the event venue to check in.\n\n📍 You are ${details.distance_from_venue}m away from ${details.venue_name}\n✓ Required: Within ${details.venue_radius}m\n\nPlease go to the venue and try again.`
+        );
+      } else if (error.response?.data?.error === 'LOCATION_REQUIRED') {
+        Alert.alert(
+          'Location Required',
+          'This event requires GPS location verification.\n\nPlease:\n1. Enable GPS/Location services\n2. Grant location permission to the app\n3. Be at the event venue\n4. Try scanning again'
         );
       } else {
         const message = error.response?.data?.message || 'Failed to check in. Please try again.';

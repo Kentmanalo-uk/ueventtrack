@@ -5,9 +5,10 @@ import Modal from './Modal';
 
 export default function EventAddModal({ open, onClose, onCreated }) {
   const [form, setForm] = useState({
-    event_name: '', description: '', event_date: '', start_time: '', end_time: '',
+    event_name: '', description: '', program: '', event_date: '', start_time: '', end_time: '',
     event_type: 'full_day', check_in_start: '', check_in_end: '',
     venue: '', venue_lat: '', venue_lng: '', venue_radius: 200,
+    require_location: false,
   });
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +28,7 @@ export default function EventAddModal({ open, onClose, onCreated }) {
       toast.success('Event created successfully.');
       setTimeout(() => {
         onClose();
-        setForm({ event_name: '', description: '', event_date: '', start_time: '', end_time: '', event_type: 'full_day', check_in_start: '', check_in_end: '', venue: '', venue_lat: '', venue_lng: '', venue_radius: 200 });
+        setForm({ event_name: '', description: '', program: '', event_date: '', start_time: '', end_time: '', event_type: 'full_day', check_in_start: '', check_in_end: '', venue: '', venue_lat: '', venue_lng: '', venue_radius: 200, require_location: false });
         onCreated?.();
       }, 600);
     } catch (err) {
@@ -60,6 +61,23 @@ export default function EventAddModal({ open, onClose, onCreated }) {
             <textarea value={form.description} onChange={e => set('description', e.target.value)}
               className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent placeholder:text-gray-400 dark:placeholder:text-gray-500" rows="3" />
           </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Program</label>
+            <select required value={form.program} onChange={e => set('program', e.target.value)}
+              className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent placeholder:text-gray-400 dark:placeholder:text-gray-500">
+              <option value="">Select Program</option>
+              <option value="BSIT">BSIT - Bachelor of Science in Information Technology</option>
+              <option value="BSCpE">BSCpE - Bachelor of Science in Computer Engineering</option>
+              <option value="BSHM">BSHM - Bachelor of Science in Hospitality Management</option>
+              <option value="BSPolSci">BSPolSci - Bachelor of Science in Political Science</option>
+              <option value="BSCrim">BSCrim - Bachelor of Science in Criminology</option>
+              <option value="BSEd">BSEd - Bachelor of Science in Education</option>
+              <option value="BSTM">BSTM - Bachelor of Science in Tourism Management</option>
+              <option value="BSEntrep">BSEntrep - Bachelor of Science in Entrepreneurship</option>
+              <option value="BSFI">BSFI - Bachelor of Science in Finance</option>
+              <option value="All Programs">All Programs</option>
+            </select>
+          </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
             <input type="date" required value={form.event_date} onChange={e => set('event_date', e.target.value)}
@@ -70,10 +88,12 @@ export default function EventAddModal({ open, onClose, onCreated }) {
             <select required value={form.venue} onChange={e => set('venue', e.target.value)}
               className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent placeholder:text-gray-400 dark:placeholder:text-gray-500">
               <option value="">Select Venue</option>
-              <option value="MBC Gymnasium">MBC Gymnasium</option>
+              <option value="Main Gymnasium">Main Gymnasium</option>
               <option value="IT Building">IT Building</option>
               <option value="Front of Oval">Front of Oval</option>
-              <option value="Student Activity Center (SAC)">Student Activity Center (SAC)</option>
+              <option value="Student Activity Center">Student Activity Center</option>
+              <option value="Lecture Hall">Lecture Hall</option>
+              <option value="Auditorium">Auditorium</option>
             </select>
           </div>
           <div>
@@ -125,6 +145,22 @@ export default function EventAddModal({ open, onClose, onCreated }) {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Venue Longitude (Optional)</label>
             <input type="text" value={form.venue_lng} onChange={e => set('venue_lng', e.target.value)}
               className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent placeholder:text-gray-400 dark:placeholder:text-gray-500" placeholder="e.g. 120.9842" />
+          </div>
+          <div className="md:col-span-2">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input 
+                type="checkbox" 
+                checked={form.require_location} 
+                onChange={e => set('require_location', e.target.checked)}
+                className="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 dark:focus:ring-green-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+              />
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Require GPS location verification (Students must be at venue to check in)
+              </span>
+            </label>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">
+              When enabled, students can only check in if they are within the venue radius
+            </p>
           </div>
           <div className="md:col-span-2 flex gap-2 pt-2">
             <button type="submit" disabled={loading}
