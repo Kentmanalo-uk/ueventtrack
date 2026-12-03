@@ -35,3 +35,40 @@ export const getFinesReport = async (params = {}) => {
   const response = await api.get('/fines/report', { params });
   return response.data;
 };
+
+// Apply discount to a fine
+export const applyDiscount = async (fineId, percentage, reason) => {
+  const response = await api.post(`/fines/${fineId}/discount`, { percentage, reason });
+  return response.data;
+};
+
+// Remove discount from a fine
+export const removeDiscount = async (fineId) => {
+  const response = await api.delete(`/fines/${fineId}/discount`);
+  return response.data;
+};
+
+// Apply bulk discount
+export const applyBulkDiscount = async (fineIds, percentage, reason) => {
+  const response = await api.post('/fines/bulk-discount', { fine_ids: fineIds, percentage, reason });
+  return response.data;
+};
+
+// Apply semester-wide discount
+export const applySemesterDiscount = async (semester, academicYearId, percentage, reason) => {
+  const response = await api.post('/fines/semester-discount', {
+    semester,
+    academic_year_id: academicYearId,
+    percentage,
+    reason
+  });
+  return response.data;
+};
+
+// Get semester statistics
+export const getSemesterStatistics = async (semester, academicYearId) => {
+  const response = await api.get('/fines/semester-statistics', {
+    params: { semester, academic_year_id: academicYearId }
+  });
+  return response.data;
+};

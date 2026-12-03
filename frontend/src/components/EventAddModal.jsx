@@ -138,13 +138,11 @@ export default function EventAddModal({ open, onClose, onCreated }) {
               <option value="full_day">Full Day Event</option>
               <option value="morning_only">Morning Only (Half Day)</option>
               <option value="afternoon_only">Afternoon Only (Half Day)</option>
-              <option value="morning_afternoon_sessions">Morning & Afternoon Sessions</option>
             </select>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {form.event_type === 'full_day' && 'Students can check in anytime during the event'}
               {form.event_type === 'morning_only' && 'Only morning session with restricted check-in window'}
               {form.event_type === 'afternoon_only' && 'Only afternoon session with restricted check-in window'}
-              {form.event_type === 'morning_afternoon_sessions' && 'Separate morning & afternoon attendance tracking'}
             </p>
           </div>
           <div>
@@ -161,29 +159,31 @@ export default function EventAddModal({ open, onClose, onCreated }) {
           {/* Check-in and Check-out Windows (For Full Day and Half Day events) */}
           {(form.event_type === 'full_day' || form.event_type === 'morning_only' || form.event_type === 'afternoon_only') && (
             <>
-              <div className="md:col-span-2 mt-2">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Check-in</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Check-in Start</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Start Time</label>
                     <input type="time" value={form.check_in_start} onChange={e => set('check_in_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Check-in End</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">End Time</label>
                     <input type="time" value={form.check_in_end} onChange={e => set('check_in_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                 </div>
               </div>
               <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Check-out</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Check-out Start</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Start Time</label>
                     <input type="time" value={form.check_out_start} onChange={e => set('check_out_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Check-out End</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">End Time</label>
                     <input type="time" value={form.check_out_end} onChange={e => set('check_out_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
@@ -205,40 +205,42 @@ export default function EventAddModal({ open, onClose, onCreated }) {
               <div className="md:col-span-2">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Morning Start</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Time</label>
                     <input type="time" value={form.morning_start} onChange={e => set('morning_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Morning End</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Time</label>
                     <input type="time" value={form.morning_end} onChange={e => set('morning_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                 </div>
               </div>
               <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Morning Check-in</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Morning Check-in Start</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Start Time</label>
                     <input type="time" value={form.morning_check_in_start} onChange={e => set('morning_check_in_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Morning Check-in End</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">End Time</label>
                     <input type="time" value={form.morning_check_in_end} onChange={e => set('morning_check_in_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                 </div>
               </div>
               <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Morning Check-out</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Morning Check-out Start</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Start Time</label>
                     <input type="time" value={form.morning_check_out_start} onChange={e => set('morning_check_out_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Morning Check-out End</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">End Time</label>
                     <input type="time" value={form.morning_check_out_end} onChange={e => set('morning_check_out_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
@@ -255,40 +257,42 @@ export default function EventAddModal({ open, onClose, onCreated }) {
               <div className="md:col-span-2">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Afternoon Start</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Time</label>
                     <input type="time" value={form.afternoon_start} onChange={e => set('afternoon_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Afternoon End</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Time</label>
                     <input type="time" value={form.afternoon_end} onChange={e => set('afternoon_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                 </div>
               </div>
               <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Afternoon Check-in</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Afternoon Check-in Start</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Start Time</label>
                     <input type="time" value={form.afternoon_check_in_start} onChange={e => set('afternoon_check_in_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Afternoon Check-in End</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">End Time</label>
                     <input type="time" value={form.afternoon_check_in_end} onChange={e => set('afternoon_check_in_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                 </div>
               </div>
               <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Afternoon Check-out</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Afternoon Check-out Start</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Start Time</label>
                     <input type="time" value={form.afternoon_check_out_start} onChange={e => set('afternoon_check_out_start', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Afternoon Check-out End</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">End Time</label>
                     <input type="time" value={form.afternoon_check_out_end} onChange={e => set('afternoon_check_out_end', e.target.value)}
                       className="w-full px-4 py-2.5 border border-green-400 dark:border-green-600 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent" />
                   </div>

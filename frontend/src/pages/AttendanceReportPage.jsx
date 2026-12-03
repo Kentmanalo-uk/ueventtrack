@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getOverallAttendanceReport, getEventAttendanceReport } from '../api/attendanceReportApi';
 import { getEvents } from '../api/eventApi';
+import { getAllAcademicYears, getActiveAcademicYear } from '../api/academicYearApi';
 import { toast } from 'react-toastify';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -26,9 +27,11 @@ export default function AttendanceReportPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [reportData, setReportData] = useState(null);
   const [events, setEvents] = useState([]);
+  const [academicYears, setAcademicYears] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('overall');
   const [selectedEvent, setSelectedEvent] = useState('');
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState('');
   const [period, setPeriod] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterCourse, setFilterCourse] = useState('all');
@@ -40,12 +43,29 @@ export default function AttendanceReportPage() {
     const eventId = searchParams.get('event');
     setViewMode(mode);
     if (eventId) setSelectedEvent(eventId);
+    loadAcademicYears();
     loadEvents();
   }, []);
 
   useEffect(() => {
     loadReport();
-  }, [viewMode, selectedEvent, period]);
+  }, [viewMode, selectedEvent, selectedAcademicYear, period]);
+
+  const loadAcademicYears = async () => {
+    try {
+      const response = await getAllAcademicYears();
+      const years = Array.isArray(response) ? response : response.data || [];
+      setAcademicYears(years);
+      
+      // Set active academic year as default
+      const activeYear = years.find(y => y.is_active);
+      if (activeYear) {
+        setSelectedAcademicYear(activeYear.id.toString());
+      }
+    } catch (error) {
+      console.error('Failed to load academic years:', error);
+    }
+  };
 
   const loadEvents = async () => {
     try {
@@ -100,7 +120,18 @@ export default function AttendanceReportPage() {
 
   const getFilteredData = () => {
     if (!reportData) return [];
-    if (viewMode === 'overall') return reportData.events;
+    if (viewMode === 'overall') {
+      let filtered = reportData.events || [];
+      
+      // Filter by academic year
+      if (selectedAcademicYear) {
+        filtered = filtered.filter(event => 
+          event.academic_year_id && event.academic_year_id.toString() === selectedAcademicYear
+        );
+      }
+      
+      return filtered;
+    }
     
     let filtered = reportData.attendances || [];
     if (filterStatus !== 'all') filtered = filtered.filter(att => att.status === filterStatus);
@@ -122,7 +153,15 @@ export default function AttendanceReportPage() {
     return [...new Set(reportData.attendances.map(att => att.course))].sort();
   };
 
+  const getFilteredEvents = () => {
+    if (!selectedAcademicYear) return events;
+    return events.filter(event => 
+      event.academic_year_id && event.academic_year_id.toString() === selectedAcademicYear
+    );
+  };
+
   const filteredData = getFilteredData();
+  const filteredEvents = getFilteredEvents();
 
   return (
     <div>
@@ -130,7 +169,17 @@ export default function AttendanceReportPage() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Attendance Reports</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Detailed attendance tracking with status classification</p>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Detailed attendance tracking with status classification</p>
+            {selectedAcademicYear && (
+              <>
+                <span className="text-gray-400">•</span>
+                <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                  {academicYears.find(y => y.id.toString() === selectedAcademicYear)?.year_name || 'Unknown Year'}
+                </span>
+              </>
+            )}
+          </div>
         </div>
         <button
           onClick={handleDownloadCSV}
@@ -168,6 +217,20 @@ export default function AttendanceReportPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-6">
+        {/* Academic Year Filter - Always visible */}
+        <select
+          value={selectedAcademicYear}
+          onChange={(e) => setSelectedAcademicYear(e.target.value)}
+          className="px-4 py-2.5 border border-green-400 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-200 text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent"
+        >
+          <option value="">All Academic Years</option>
+          {academicYears.map(year => (
+            <option key={year.id} value={year.id}>
+              {year.year_name} {year.is_active && '(Active)'} {year.is_archived && '(Archived)'}
+            </option>
+          ))}
+        </select>
+
         {viewMode === 'overall' && (
           <select
             value={period}
@@ -189,7 +252,7 @@ export default function AttendanceReportPage() {
               className="flex-1 min-w-[200px] px-4 py-2.5 border border-green-400 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-200 text-sm focus:ring-2 focus:ring-green-400 focus:border-transparent"
             >
               <option value="">Select Event...</option>
-              {events.map(event => (
+              {filteredEvents.map(event => (
                 <option key={event.id} value={event.id}>
                   {event.event_name} - {new Date(event.event_date).toLocaleDateString()}
                 </option>

@@ -31,6 +31,7 @@ import EventEditPage from './pages/EventEditPage';
 import OfficerRegisterPage from './pages/OfficerRegisterPage';
 import OfficerRegisterSuccessPage from './pages/OfficerRegisterSuccessPage';
 import OfficerRegistrationsPage from './pages/OfficerRegistrationsPage';
+import AcademicYearsPage from './pages/AcademicYearsPage';
 
 export default function App() {
   return (
@@ -63,6 +64,7 @@ export default function App() {
                   <Route path="/fines" element={<FinesPage />} />
                   <Route path="/reports" element={<ReportsPage />} />
                   <Route path="/archive" element={<ArchivePage />} />
+                  <Route path="/academic-years" element={<AcademicYearsPage />} />
                   <Route path="/users" element={<UsersPage />} />
                   <Route path="/audit-logs" element={<AuditLogPage />} />
                   <Route path="/announcements" element={<AnnouncementsPage />} />

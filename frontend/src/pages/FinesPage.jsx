@@ -4,7 +4,9 @@ import {
   getAllFines, 
   getFineStatistics, 
   markFineAsPaid, 
-  waiveFine 
+  waiveFine,
+  applyDiscount,
+  removeDiscount
 } from '../api/fineApi';
 
 const FinesPage = () => {
@@ -18,6 +20,9 @@ const FinesPage = () => {
   const [showWaiveModal, setShowWaiveModal] = useState(false);
   const [waiveReason, setWaiveReason] = useState('');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showDiscountModal, setShowDiscountModal] = useState(false);
+  const [discountPercentage, setDiscountPercentage] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
 
   // Define college structure
   const collegePrograms = {
@@ -146,6 +151,46 @@ const FinesPage = () => {
     } catch (error) {
       console.error('Error waiving fine:', error);
       toast.error('Failed to waive fine');
+    }
+  };
+
+  const handleDiscount = async () => {
+    if (!discountPercentage || discountPercentage < 0 || discountPercentage > 100) {
+      toast.error('Please enter a valid discount percentage (0-100)');
+      return;
+    }
+
+    if (!discountReason.trim()) {
+      toast.error('Please provide a reason for the discount');
+      return;
+    }
+
+    try {
+      await applyDiscount(selectedFine.id, parseFloat(discountPercentage), discountReason);
+      toast.success('Discount applied successfully');
+      
+      setShowDiscountModal(false);
+      setDiscountPercentage('');
+      setDiscountReason('');
+      setSelectedFine(null);
+      fetchFines();
+      fetchStatistics();
+    } catch (error) {
+      console.error('Error applying discount:', error);
+      const message = error.response?.data?.message || 'Failed to apply discount';
+      toast.error(message);
+    }
+  };
+
+  const handleRemoveDiscount = async (fineId) => {
+    try {
+      await removeDiscount(fineId);
+      toast.success('Discount removed successfully');
+      fetchFines();
+      fetchStatistics();
+    } catch (error) {
+      console.error('Error removing discount:', error);
+      toast.error('Failed to remove discount');
     }
   };
 
@@ -377,6 +422,18 @@ const FinesPage = () => {
                           <button
                             onClick={() => {
                               setSelectedFine(fine);
+                              setShowDiscountModal(true);
+                            }}
+                            className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md flex items-center gap-1.5"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Discount
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedFine(fine);
                               setShowWaiveModal(true);
                             }}
                             className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md flex items-center gap-1.5"
@@ -559,6 +616,95 @@ const FinesPage = () => {
               <button
                 onClick={() => {
                   setShowPaymentModal(false);
+                  setSelectedFine(null);
+                }}
+                className="flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2.5 rounded-xl hover:bg-gray-300 dark:hover:bg-gray-600 font-medium text-sm transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Discount Modal */}
+      {showDiscountModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-200 dark:border-gray-700 animate-modal-in">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white">Apply Discount</h3>
+              <button
+                onClick={() => {
+                  setShowDiscountModal(false);
+                  setDiscountPercentage('');
+                  setDiscountReason('');
+                  setSelectedFine(null);
+                }}
+                className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="mb-5 p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl border border-purple-200 dark:border-purple-800">
+              <p className="text-sm text-purple-600 dark:text-purple-400">
+                <span className="font-semibold text-purple-900 dark:text-purple-100">Student:</span> {selectedFine?.student?.first_name} {selectedFine?.student?.last_name}
+              </p>
+              <p className="text-sm text-purple-600 dark:text-purple-400 mt-1">
+                <span className="font-semibold text-purple-900 dark:text-purple-100">Event:</span> {selectedFine?.event?.event_name}
+              </p>
+              <p className="text-sm text-purple-600 dark:text-purple-400 mt-1">
+                <span className="font-semibold text-red-600 dark:text-red-400">Original Amount:</span> <span className="font-bold text-red-600 dark:text-red-400">₱{parseFloat(selectedFine?.amount).toFixed(2)}</span>
+              </p>
+            </div>
+
+            <label className="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Discount Percentage *</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={discountPercentage}
+              onChange={(e) => setDiscountPercentage(e.target.value)}
+              className="w-full border border-gray-300 dark:border-gray-700 rounded-xl p-3 mb-4 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-purple-400 focus:border-transparent"
+              placeholder="Enter percentage (0-100)"
+            />
+
+            {discountPercentage && selectedFine && (
+              <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-200 dark:border-green-800">
+                <p className="text-xs text-green-600 dark:text-green-400 mb-1">New Amount After Discount:</p>
+                <p className="text-xl font-bold text-green-700 dark:text-green-300">
+                  ₱{(parseFloat(selectedFine.amount) * (1 - parseFloat(discountPercentage) / 100)).toFixed(2)}
+                </p>
+                <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                  Savings: ₱{(parseFloat(selectedFine.amount) * parseFloat(discountPercentage) / 100).toFixed(2)}
+                </p>
+              </div>
+            )}
+
+            <label className="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Reason for Discount *</label>
+            <textarea
+              value={discountReason}
+              onChange={(e) => setDiscountReason(e.target.value)}
+              className="w-full border border-gray-300 dark:border-gray-700 rounded-xl p-3 mb-5 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-purple-400 focus:border-transparent resize-none"
+              rows="3"
+              placeholder="Enter reason for applying discount..."
+            />
+
+            <div className="flex gap-3">
+              <button
+                onClick={handleDiscount}
+                className="flex-1 bg-purple-600 text-white px-4 py-2.5 rounded-xl hover:bg-purple-700 font-medium text-sm transition-colors shadow-sm"
+              >
+                Apply Discount
+              </button>
+              <button
+                onClick={() => {
+                  setShowDiscountModal(false);
+                  setDiscountPercentage('');
+                  setDiscountReason('');
                   setSelectedFine(null);
                 }}
                 className="flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2.5 rounded-xl hover:bg-gray-300 dark:hover:bg-gray-600 font-medium text-sm transition-colors"
