@@ -14,6 +14,13 @@ class AttendanceController extends Controller
 {
     public function processCheckin(Request $request): JsonResponse
     {
+        // Debug logging to file
+        file_put_contents(storage_path('logs/checkin-debug.log'), 
+            date('Y-m-d H:i:s') . " - Request received\n" . 
+            "Data: " . json_encode($request->all()) . "\n\n", 
+            FILE_APPEND
+        );
+        
         // Rate limiting: Prevent rapid scanning attempts (max 3 attempts per minute per IP)
         $clientIp = $request->ip();
         $rateLimitKey = 'checkin_attempts:' . $clientIp;
@@ -34,31 +41,110 @@ class AttendanceController extends Controller
         // Increment rate limit counter
         Cache::put($rateLimitKey, $attempts + 1, now()->addMinutes(1));
         
-        // First, check if the event exists before validation
-        $eventId = $request->event_id;
+        // Check if event_barcode is provided (dynamic barcode scanning)
+        $eventIdentifier = $request->event_barcode ?? $request->event_id;
+        $eventId = null;
         
-        if (!$eventId || !Event::where('id', $eventId)->exists()) {
-            \Log::warning('Check-in failed: Event does not exist', [
-                'event_id' => $eventId,
-                'student_identifier' => $request->student_identifier,
-            ]);
+        \Log::info('Processing check-in request', [
+            'event_identifier' => $eventIdentifier,
+            'identifier_length' => strlen($eventIdentifier),
+            'has_event_barcode' => $request->filled('event_barcode'),
+            'has_event_id' => $request->filled('event_id'),
+            'student_identifier' => $request->student_identifier,
+            'is_numeric' => is_numeric($eventIdentifier),
+            'value_check' => $eventIdentifier > 10000 ? 'large_number' : 'normal_id',
+        ]);
+        
+        // If event_barcode is provided, validate it as a dynamic token
+        if ($request->filled('event_barcode')) {
+            $eventResult = \App\Services\EventDynamicBarcodeService::validateEventBarcode($eventIdentifier);
             
-            return response()->json([
-                'message' => 'This event does not exist. Please scan the correct barcode from the organizer.',
-                'error' => 'EVENT_NOT_FOUND',
-                'event_id_scanned' => $eventId,
-            ], 404);
+            if ($eventResult === null || !$eventResult['valid']) {
+                \Log::warning('Check-in failed: Invalid or expired event barcode', [
+                    'token_preview' => substr($eventIdentifier, 0, 20),
+                    'student_identifier' => $request->student_identifier,
+                    'validation_result' => $eventResult,
+                ]);
+                
+                return response()->json([
+                    'message' => $eventResult['message'] ?? 'Invalid event barcode. Please scan the latest barcode displayed by the organizer.',
+                    'error' => $eventResult['reason'] ?? 'INVALID_EVENT_BARCODE',
+                ], 422);
+            }
+            
+            $eventId = $eventResult['event_id'];
+        } else {
+            // Legacy: event_id provided directly
+            $eventId = $request->event_id;
+            
+            // Check if this looks like a dynamic barcode (11-15 digits) sent as event_id by mistake
+            if (is_numeric($eventId) && strlen($eventId) >= 11 && strlen($eventId) <= 15) {
+                \Log::info('Numeric token detected in event_id field, treating as dynamic barcode', [
+                    'token' => $eventId,
+                    'token_length' => strlen($eventId),
+                ]);
+                
+                // Try to validate as dynamic barcode
+                $eventResult = \App\Services\EventDynamicBarcodeService::validateEventBarcode($eventId);
+                
+                if ($eventResult && $eventResult['valid']) {
+                    $eventId = $eventResult['event_id'];
+                    \Log::info('Successfully validated as dynamic barcode', [
+                        'event_id' => $eventId,
+                    ]);
+                } else {
+                    // Not a valid dynamic barcode, return error
+                    \Log::warning('Token looks like dynamic barcode but validation failed', [
+                        'token' => $eventId,
+                    ]);
+                    
+                    return response()->json([
+                        'message' => 'Invalid or expired event barcode. Please scan the latest barcode from the display.',
+                        'error' => 'BARCODE_VALIDATION_FAILED',
+                        'help' => 'Make sure to scan the barcode currently displayed on the screen, not an old screenshot.',
+                    ], 422);
+                }
+            }
+            // Check if this looks like a misread barcode (very large number, not a real event ID or token)
+            else if (is_numeric($eventId) && $eventId > 10000 && strlen($eventId) < 11) {
+                \Log::warning('Check-in failed: Possible barcode scanning issue', [
+                    'scanned_value' => $eventId,
+                    'student_identifier' => $request->student_identifier,
+                    'note' => 'Large numeric value suggests mobile app scanned barcode display value instead of encoded data',
+                ]);
+                
+                return response()->json([
+                    'message' => 'Invalid event barcode. Please update your mobile app to the latest version for dynamic barcode support.',
+                    'error' => 'BARCODE_FORMAT_ERROR',
+                    'scanned_id' => $eventId,
+                    'help' => 'The app needs to send event_barcode parameter instead of event_id for dynamic barcodes.',
+                ], 400);
+            }
+            else if (!Event::where('id', $eventId)->exists()) {
+                \Log::warning('Check-in failed: Event does not exist', [
+                    'event_id' => $eventId,
+                    'student_identifier' => $request->student_identifier,
+                    'scanned_value' => $eventIdentifier,
+                ]);
+                
+                return response()->json([
+                    'message' => 'The scanned event (ID: ' . $eventId . ') does not exist. Please scan a valid barcode from the event organizer.',
+                    'error' => 'EVENT_NOT_FOUND',
+                    'scanned_id' => $eventId,
+                ], 404);
+            }
         }
         
         $request->validate([
             'student_identifier' => 'required|string',
-            'event_id' => 'required|exists:events,id',
+            'event_id' => 'required_without:event_barcode|exists:events,id',
+            'event_barcode' => 'required_without:event_id|string',
             'verification_method' => 'required|in:barcode,facial,manual',
             'location_lat' => 'nullable|numeric',
             'location_lng' => 'nullable|numeric',
         ]);
 
-        $event = Event::findOrFail($request->event_id);
+        $event = Event::findOrFail($eventId);
 
         // Find student by dynamic token first, then fallback to static barcode
         $student = null;

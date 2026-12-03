@@ -41,6 +41,11 @@ class Event extends Model
         'afternoon_check_in_end',
         'afternoon_check_out_start',
         'afternoon_check_out_end',
+        // Dynamic barcode
+        'dynamic_barcode_token',
+        'dynamic_barcode_expires_at',
+        'barcode_refresh_minutes',
+        'barcode_scan_count',
     ];
 
     protected function casts(): array
@@ -51,6 +56,7 @@ class Event extends Model
             'venue_lng' => 'double',
             'venue_radius' => 'integer',
             'has_sessions' => 'boolean',
+            'dynamic_barcode_expires_at' => 'datetime',
         ];
     }
 

@@ -15,6 +15,14 @@ use App\Http\Controllers\AttendanceReportController;
 use Illuminate\Support\Facades\Route;
 
 // Public auth routes (no CSRF required)
+Route::get('/version-check', function() {
+    return response()->json([
+        'version' => 'LATEST-2026-12-03-17:00',
+        'features' => ['dynamic-barcode', 'numeric-tokens', 'debug-logging'],
+        'time' => now()->toDateTimeString()
+    ]);
+});
+
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/mobile/login', [AuthController::class, 'mobileLogin']);
 Route::post('/register-student', [AuthController::class, 'registerStudent']);
@@ -93,6 +101,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/events/analytics', [EventController::class, 'allAnalytics']);
         Route::get('/events/{id}', [EventController::class, 'show']);
         Route::get('/events/{id}/analytics', [EventController::class, 'analytics']);
+        Route::get('/events/{id}/barcode', [EventController::class, 'getDynamicBarcode']);
+        Route::post('/events/{id}/barcode/refresh', [EventController::class, 'refreshBarcode']);
         Route::put('/events/{id}', [EventController::class, 'update']);
         Route::delete('/events/{id}', [EventController::class, 'destroy']);
 

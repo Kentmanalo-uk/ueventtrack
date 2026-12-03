@@ -213,5 +213,59 @@ class EventController extends Controller
 
         return response()->json(['data' => $events]);
     }
+    
+    /**
+     * Get or generate dynamic barcode for event
+     */
+    public function getDynamicBarcode(int $id): JsonResponse
+    {
+        $event = Event::findOrFail($id);
+        
+        // Check if existing barcode is still valid
+        if (!\App\Services\EventDynamicBarcodeService::isBarcodeValid($event)) {
+            // Generate new barcode (15 minute expiry)
+            $token = \App\Services\EventDynamicBarcodeService::generateEventBarcode($event, 15);
+            // Refresh model to get updated data
+            $event = $event->fresh();
+        } else {
+            $token = $event->dynamic_barcode_token;
+        }
+        
+        $remainingMinutes = \App\Services\EventDynamicBarcodeService::getRemainingMinutes($event);
+        
+        \Log::info('getDynamicBarcode response', [
+            'event_id' => $id,
+            'token_preview' => substr($token, 0, 20),
+            'scan_count' => $event->barcode_scan_count,
+            'expires_at' => $event->dynamic_barcode_expires_at,
+        ]);
+        
+        return response()->json([
+            'token' => $token,
+            'expires_at' => $event->dynamic_barcode_expires_at,
+            'remaining_minutes' => $remainingMinutes,
+            'refresh_minutes' => $event->barcode_refresh_minutes,
+            'scan_count' => $event->barcode_scan_count,
+            'message' => 'Dynamic event barcode. This code changes every 15 minutes to prevent sharing/printing.'
+        ]);
+    }
+    
+    /**
+     * Force refresh event barcode
+     */
+    public function refreshBarcode(int $id): JsonResponse
+    {
+        $event = Event::findOrFail($id);
+        
+        // Generate new barcode
+        $token = \App\Services\EventDynamicBarcodeService::generateEventBarcode($event, 15);
+        
+        return response()->json([
+            'token' => $token,
+            'expires_at' => $event->dynamic_barcode_expires_at,
+            'remaining_minutes' => 15,
+            'message' => 'Event barcode refreshed successfully'
+        ]);
+    }
 }
 

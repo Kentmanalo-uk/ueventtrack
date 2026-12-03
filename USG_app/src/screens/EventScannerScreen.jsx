@@ -19,10 +19,15 @@ export default function EventScannerScreen({ navigation }) {
       showCheckinResult(result);
       
       if (result.success) {
-        // Optionally navigate back or refresh
+        // Navigate to dashboard after successful check-in
         setTimeout(() => {
-          navigation.goBack();
+          navigation.navigate('Dashboard');
         }, 2000);
+      } else {
+        // On failure, allow retry
+        setTimeout(() => {
+          setScannerVisible(true);
+        }, 1500);
       }
     } catch (error) {
       Alert.alert('Error', 'An unexpected error occurred. Please try again.');
