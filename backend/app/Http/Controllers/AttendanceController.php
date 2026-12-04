@@ -213,33 +213,40 @@ class AttendanceController extends Controller
             if ($request->student_identifier === 'authenticated') {
                 $user = $request->user();
                 
-                if ($user && $user->role === 'student') {
-                    // User is a student, find their student record
-                    $student = Student::where('email', $user->email)->first();
-                    
-                    if (!$student) {
-                        \Log::warning('Check-in failed: Authenticated user has no student record', [
-                            'user_id' => $user->id,
-                            'email' => $user->email,
-                            'event_id' => $request->event_id,
-                        ]);
-                        
-                        return response()->json([
-                            'message' => 'Your account is not linked to a student record. Please contact the administrator.',
-                            'error' => 'STUDENT_RECORD_NOT_FOUND'
-                        ], 404);
-                    }
-                } else {
-                    \Log::warning('Check-in failed: Authenticated user is not a student', [
-                        'user_id' => $user ? $user->id : null,
-                        'role' => $user ? $user->role : null,
-                        'event_id' => $request->event_id,
-                    ]);
-                    
+                \Log::info('Attempting authenticated check-in', [
+                    'user_id' => $user ? $user->id : 'NO_USER',
+                    'user_role' => $user ? $user->role : 'NO_ROLE',
+                    'user_email' => $user ? $user->email : 'NO_EMAIL',
+                    'student_record_id' => $user ? $user->student_record_id : null,
+                ]);
+                
+                if (!$user) {
+                    return response()->json([
+                        'message' => 'Not authenticated. Please login first.',
+                        'error' => 'UNAUTHENTICATED'
+                    ], 401);
+                }
+                
+                if ($user->role !== 'student') {
                     return response()->json([
                         'message' => 'Only students can check in to events.',
                         'error' => 'INVALID_ROLE'
                     ], 403);
+                }
+                
+                // Get student record from user relationship
+                $student = $user->studentRecord;
+                
+                // Fallback: try by email if relationship doesn't work
+                if (!$student) {
+                    $student = Student::where('email', $user->email)->first();
+                }
+                
+                if (!$student) {
+                    return response()->json([
+                        'message' => 'Your account is not linked to a student record. Please contact the administrator.',
+                        'error' => 'STUDENT_RECORD_NOT_FOUND'
+                    ], 404);
                 }
             } else {
                 // Try to find by student_id, barcode, or email
