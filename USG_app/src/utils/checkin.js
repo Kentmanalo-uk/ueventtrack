@@ -10,37 +10,34 @@ import { Alert } from 'react-native';
  */
 export const processCheckin = async (barcodeData, verificationMethod = 'barcode') => {
   try {
-    // Determine if this is a dynamic barcode token or legacy event_id
-    const isNumericToken = /^\d{11,15}$/.test(barcodeData); // 11-15 digit numeric token
-    const isDynamicBarcode = isNumericToken || (barcodeData.length > 50 && /^[A-Za-z0-9+/=]+$/.test(barcodeData));
+    console.log('processCheckin called with:', { barcodeData, verificationMethod, type: typeof barcodeData });
     
-    // Parse event ID from barcode for legacy format
-    let eventId = null;
-    let requestPayload = {};
-    
-    console.log('Processing check-in:', {
-      barcodeData,
-      isNumericToken,
-      isDynamicBarcode,
-      length: barcodeData.length,
-    });
-    
-    if (isDynamicBarcode) {
-      // Send as event_barcode (dynamic token - either numeric or base64)
-      requestPayload.event_barcode = barcodeData;
-      console.log('Sending as event_barcode:', barcodeData);
-    } else {
-      // Legacy format: EVENT-{id} or just numeric id
-      if (barcodeData.startsWith('EVENT-')) {
-        eventId = barcodeData.replace('EVENT-', '');
-      } else if (!isNaN(barcodeData)) {
-        eventId = barcodeData;
-      } else {
-        throw new Error('Invalid barcode format. Please scan the official event barcode.');
-      }
-      requestPayload.event_id = eventId;
-      console.log('Sending as event_id:', eventId);
+    // Validate barcode data
+    if (!barcodeData || barcodeData === 'undefined' || barcodeData === 'null') {
+      throw new Error('No barcode data provided. Please scan a valid event barcode.');
     }
+    
+    // Parse event ID from barcode - static format only
+    let eventId = null;
+    
+    // Extract event ID from EVENT-{id} format or plain numeric ID
+    if (barcodeData.startsWith('EVENT-')) {
+      eventId = barcodeData.replace('EVENT-', '');
+    } else if (!isNaN(barcodeData)) {
+      eventId = barcodeData;
+    } else {
+      throw new Error('Invalid barcode format. Please scan the official event barcode.');
+    }
+    
+    if (!eventId) {
+      throw new Error('Could not extract event ID from barcode.');
+    }
+    
+    console.log('Processing check-in with event_id:', eventId);
+    
+    const requestPayload = {
+      event_id: eventId
+    };
 
     // Request location permissions
     const { status } = await Location.requestForegroundPermissionsAsync();
@@ -74,17 +71,7 @@ export const processCheckin = async (barcodeData, verificationMethod = 'barcode'
     }
 
     // Send check-in request to backend
-    console.log('Sending POST request to /checkin with payload:', JSON.stringify(requestPayload, null, 2));
-    console.log('Full request:', {
-      url: '/checkin',
-      method: 'POST',
-      payload: {
-        ...requestPayload,
-        student_identifier: 'authenticated',
-        verification_method: verificationMethod,
-        ...locationData,
-      }
-    });
+    console.log('Sending check-in request with event_id:', eventId);
     
     const response = await api.post('/checkin', {
       ...requestPayload,
@@ -109,13 +96,6 @@ export const processCheckin = async (barcodeData, verificationMethod = 'barcode'
     if (error.response?.data) {
       const data = error.response.data;
       errorMessage = data.message || errorMessage;
-      
-      // Handle specific barcode errors
-      if (data.error === 'BARCODE_FORMAT_ERROR' || data.error === 'INVALID_EVENT_BARCODE') {
-        errorMessage = 'This barcode is not valid. Please scan the latest barcode displayed by the organizer.';
-      } else if (data.error === 'TOKEN_EXPIRED') {
-        errorMessage = 'This barcode has expired. Please scan the new barcode from the display screen.';
-      }
       
       // Add details if available
       if (data.details) {

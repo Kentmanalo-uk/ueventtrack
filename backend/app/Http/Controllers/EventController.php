@@ -147,15 +147,9 @@ class EventController extends Controller
 
         $today = Carbon::today()->toDateString();
         
-        $events = Event::where(function ($query) use ($today) {
-                // Ongoing events (any date)
-                $query->where('status', 'ongoing')
-                    // OR upcoming events that are TODAY
-                    ->orWhere(function ($q) use ($today) {
-                        $q->where('status', 'upcoming')
-                            ->where('event_date', '=', $today);
-                    });
-            })
+        // Return all upcoming and ongoing events (not just today's)
+        $events = Event::whereIn('status', ['upcoming', 'ongoing'])
+            ->where('event_date', '>=', $today)
             ->orderBy('event_date')
             ->orderBy('start_time')
             ->get();

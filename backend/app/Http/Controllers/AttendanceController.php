@@ -256,9 +256,10 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // Validate check-in window for half-day events
+        // Validate check-in window for half-day events - DISABLED TO ALLOW 24/7 CHECK-INS
         $now = Carbon::now();
         
+        /* COMMENTED OUT - Allow check-ins anytime
         if ($event->check_in_start && $event->check_in_end) {
             $eventDate = Carbon::parse($event->event_date);
             $checkInStart = Carbon::parse($eventDate->format('Y-m-d') . ' ' . $event->check_in_start);
@@ -291,6 +292,7 @@ class AttendanceController extends Controller
                 ], 422);
             }
         }
+        */ // END COMMENTED OUT
 
         // Determine late status and session
         $eventStart = Carbon::parse($event->event_date->format('Y-m-d') . ' ' . $event->start_time);
