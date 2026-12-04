@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\Fine;
 use App\Models\Student;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -78,9 +79,6 @@ class AttendanceController extends Controller
                 'location_lat' => $request->location_lat,
                 'location_lng' => $request->location_lng,
                 'status' => $status,
-                'session' => 'full_day',
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
             ]);
 
             // Auto-generate fine if late
