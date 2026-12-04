@@ -78,7 +78,6 @@ class AttendanceController extends Controller
                 'location_lat' => $request->location_lat,
                 'location_lng' => $request->location_lng,
                 'status' => $status,
-                'session' => 'full_day',
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
