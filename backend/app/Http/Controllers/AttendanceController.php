@@ -57,22 +57,34 @@ class AttendanceController extends Controller
         
         // If event_barcode is provided, validate it as a dynamic token
         if ($request->filled('event_barcode')) {
-            $eventResult = \App\Services\EventDynamicBarcodeService::validateEventBarcode($eventIdentifier);
-            
-            if ($eventResult === null || !$eventResult['valid']) {
-                \Log::warning('Check-in failed: Invalid or expired event barcode', [
-                    'token_preview' => substr($eventIdentifier, 0, 20),
-                    'student_identifier' => $request->student_identifier,
-                    'validation_result' => $eventResult,
+            try {
+                $eventResult = \App\Services\EventDynamicBarcodeService::validateEventBarcode($eventIdentifier);
+                
+                if ($eventResult === null || !$eventResult['valid']) {
+                    \Log::warning('Check-in failed: Invalid or expired event barcode', [
+                        'token_preview' => substr($eventIdentifier, 0, 20),
+                        'student_identifier' => $request->student_identifier,
+                        'validation_result' => $eventResult,
+                    ]);
+                    
+                    return response()->json([
+                        'message' => $eventResult['message'] ?? 'Invalid event barcode. Please scan the latest barcode displayed by the organizer.',
+                        'error' => $eventResult['reason'] ?? 'INVALID_EVENT_BARCODE',
+                    ], 422);
+                }
+                
+                $eventId = $eventResult['event_id'];
+            } catch (\Exception $e) {
+                \Log::error('EventDynamicBarcodeService error', [
+                    'error' => $e->getMessage(),
+                    'eventIdentifier' => $eventIdentifier,
                 ]);
                 
                 return response()->json([
-                    'message' => $eventResult['message'] ?? 'Invalid event barcode. Please scan the latest barcode displayed by the organizer.',
-                    'error' => $eventResult['reason'] ?? 'INVALID_EVENT_BARCODE',
-                ], 422);
+                    'message' => 'Service temporarily unavailable. Please try again.',
+                    'error' => 'SERVICE_ERROR',
+                ], 500);
             }
-            
-            $eventId = $eventResult['event_id'];
         } else {
             // Legacy: event_id provided directly
             $eventId = $request->event_id;
@@ -84,25 +96,35 @@ class AttendanceController extends Controller
                     'token_length' => strlen($eventId),
                 ]);
                 
-                // Try to validate as dynamic barcode
-                $eventResult = \App\Services\EventDynamicBarcodeService::validateEventBarcode($eventId);
-                
-                if ($eventResult && $eventResult['valid']) {
-                    $eventId = $eventResult['event_id'];
-                    \Log::info('Successfully validated as dynamic barcode', [
-                        'event_id' => $eventId,
-                    ]);
-                } else {
-                    // Not a valid dynamic barcode, return error
-                    \Log::warning('Token looks like dynamic barcode but validation failed', [
-                        'token' => $eventId,
+                try {
+                    // Try to validate as dynamic barcode
+                    $eventResult = \App\Services\EventDynamicBarcodeService::validateEventBarcode($eventId);
+                    
+                    if ($eventResult && $eventResult['valid']) {
+                        $eventId = $eventResult['event_id'];
+                        \Log::info('Successfully validated as dynamic barcode', [
+                            'event_id' => $eventId,
+                        ]);
+                    } else {
+                        // Not a valid dynamic barcode, return error
+                        \Log::warning('Token looks like dynamic barcode but validation failed', [
+                            'token' => $eventId,
+                        ]);
+                        
+                        return response()->json([
+                            'message' => 'Invalid or expired event barcode. Please scan the latest barcode from the display.',
+                            'error' => 'BARCODE_VALIDATION_FAILED',
+                            'help' => 'Make sure to scan the barcode currently displayed on the screen, not an old screenshot.',
+                        ], 422);
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('EventDynamicBarcodeService validation error', [
+                        'error' => $e->getMessage(),
+                        'eventId' => $eventId,
                     ]);
                     
-                    return response()->json([
-                        'message' => 'Invalid or expired event barcode. Please scan the latest barcode from the display.',
-                        'error' => 'BARCODE_VALIDATION_FAILED',
-                        'help' => 'Make sure to scan the barcode currently displayed on the screen, not an old screenshot.',
-                    ], 422);
+                    // Skip dynamic validation, treat as regular event_id
+                    \Log::info('Skipping dynamic validation, treating as regular event ID');
                 }
             }
             // Check if this looks like a misread barcode (very large number, not a real event ID or token)
@@ -151,35 +173,81 @@ class AttendanceController extends Controller
         $usedDynamicBarcode = false;
         
         // Try dynamic barcode validation first
-        $dynamicResult = \App\Services\DynamicBarcodeService::validateDynamicBarcode($request->student_identifier);
-        
-        if ($dynamicResult && $dynamicResult['valid']) {
-            $student = $dynamicResult['student'];
-            $usedDynamicBarcode = true;
+        try {
+            $dynamicResult = \App\Services\DynamicBarcodeService::validateDynamicBarcode($request->student_identifier);
             
-            \Log::info('Dynamic barcode used for check-in', [
-                'student_id' => $student->student_id,
-                'student_name' => $student->first_name . ' ' . $student->last_name,
+            if ($dynamicResult && $dynamicResult['valid']) {
+                $student = $dynamicResult['student'];
+                $usedDynamicBarcode = true;
+                
+                \Log::info('Dynamic barcode used for check-in', [
+                    'student_id' => $student->student_id,
+                    'student_name' => $student->first_name . ' ' . $student->last_name,
+                ]);
+            } else if ($dynamicResult && !$dynamicResult['valid']) {
+                // Dynamic barcode exists but invalid (expired or reused)
+                $student = Student::find($dynamicResult['student_id']);
+                
+                return response()->json([
+                    'message' => $dynamicResult['reason'] === 'TOKEN_EXPIRED' 
+                        ? 'Your barcode has expired. Please generate a new one from your student portal.'
+                        : 'This barcode has already been used or is invalid. Please generate a new one.',
+                    'error' => $dynamicResult['reason'],
+                    'student_name' => $student ? $student->first_name . ' ' . $student->last_name : null,
+                ], 422);
+            }
+        } catch (\Exception $e) {
+            \Log::error('DynamicBarcodeService error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'student_identifier' => $request->student_identifier,
             ]);
-        } else if ($dynamicResult && !$dynamicResult['valid']) {
-            // Dynamic barcode exists but invalid (expired or reused)
-            $student = Student::find($dynamicResult['student_id']);
             
-            return response()->json([
-                'message' => $dynamicResult['reason'] === 'TOKEN_EXPIRED' 
-                    ? 'Your barcode has expired. Please generate a new one from your student portal.'
-                    : 'This barcode has already been used or is invalid. Please generate a new one.',
-                'error' => $dynamicResult['reason'],
-                'student_name' => $student ? $student->first_name . ' ' . $student->last_name : null,
-            ], 422);
+            // Continue without dynamic barcode - fallback to regular authentication
+            \Log::info('Falling back to regular student authentication');
         }
         
-        // Fallback to static barcode/student_id/email
+        // Fallback to static barcode/student_id/email or use authenticated user
         if (!$student) {
-            $student = Student::where('student_id', $request->student_identifier)
-                ->orWhere('barcode', $request->student_identifier)
-                ->orWhere('email', $request->student_identifier)
-                ->first();
+            // If student_identifier is 'authenticated', get student from auth token
+            if ($request->student_identifier === 'authenticated') {
+                $user = $request->user();
+                
+                if ($user && $user->role === 'student') {
+                    // User is a student, find their student record
+                    $student = Student::where('email', $user->email)->first();
+                    
+                    if (!$student) {
+                        \Log::warning('Check-in failed: Authenticated user has no student record', [
+                            'user_id' => $user->id,
+                            'email' => $user->email,
+                            'event_id' => $request->event_id,
+                        ]);
+                        
+                        return response()->json([
+                            'message' => 'Your account is not linked to a student record. Please contact the administrator.',
+                            'error' => 'STUDENT_RECORD_NOT_FOUND'
+                        ], 404);
+                    }
+                } else {
+                    \Log::warning('Check-in failed: Authenticated user is not a student', [
+                        'user_id' => $user ? $user->id : null,
+                        'role' => $user ? $user->role : null,
+                        'event_id' => $request->event_id,
+                    ]);
+                    
+                    return response()->json([
+                        'message' => 'Only students can check in to events.',
+                        'error' => 'INVALID_ROLE'
+                    ], 403);
+                }
+            } else {
+                // Try to find by student_id, barcode, or email
+                $student = Student::where('student_id', $request->student_identifier)
+                    ->orWhere('barcode', $request->student_identifier)
+                    ->orWhere('email', $request->student_identifier)
+                    ->first();
+            }
         }
 
         if (!$student) {
