@@ -49,6 +49,8 @@ const FinesPage = () => {
       const params = filter !== 'all' ? { status: filter } : {};
       const data = await getAllFines(params);
       console.log('Fines API raw response:', data);
+      console.log('Filter applied:', filter);
+      console.log('Params sent:', params);
       
       // Handle different response formats
       let finesList = [];
@@ -61,11 +63,13 @@ const FinesPage = () => {
       }
       
       console.log('Processed fines list:', finesList);
+      console.log('Fines count:', finesList.length);
       setFines(finesList);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching fines:', error);
-      toast.error('Failed to load fines: ' + error.message);
+      console.error('Error details:', error.response?.data);
+      toast.error('Failed to load fines: ' + (error.response?.data?.message || error.message));
       setFines([]);
       setLoading(false);
     }
